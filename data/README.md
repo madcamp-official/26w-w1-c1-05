@@ -7,6 +7,8 @@
 | `map.json` | 길과 횡단보도 | OpenStreetMap (2027-01-01) |
 | `buildings.json` | 건물과 공원 `[종류, 이름, 넓이, 좌표]` | OpenStreetMap (2027-01-01) |
 
+건물 안의 가게(`frontend/stores.json`)는 크기 때문에 원본을 넣지 않고, 아래 "건물 안의 가게 다시 만들기"로 만듭니다.
+
 ## 화면에 반영하기
 
 `signal_plan.json`, `map.json`, `buildings.json`을 고친 뒤에는 이 명령으로 `frontend/data.js`를 다시 만듭니다.
@@ -23,5 +25,17 @@ python data/build.py
    `python data/make_signal_log.py data`
 
 원본 CSV는 합쳐서 수십 MB라 저장소에 넣지 않았습니다(`.gitignore`).
+
+## 건물 안의 가게 다시 만들기
+
+소상공인시장진흥공단 [상가(상권)정보](https://www.data.go.kr/data/15083033/fileData.do)의 서울 zip을 받아 실행합니다. 분기마다 새로 나옵니다.
+
+```bash
+python data/stores.py 받은파일.zip
+```
+
+- 구역 안의 가게 가운데 길을 찾아갈 만한 업종만 넣습니다. 컨설팅, 광고, 세무, 부동산 같은 사무실과 유흥주점은 뺍니다.
+- 좌표가 건물 모양 안에 있으면 그 건물로, 아니면 10m 안에서 가장 가까운 건물로 봅니다.
+- 건물 번호가 `data.js`의 순서라서, `build.py`로 `data.js`를 바꾼 뒤에는 이것도 다시 실행해야 합니다.
 
 **아직 없는 것:** `signal_plan.json`(신호 주기)을 새 기록에서 자동으로 다시 뽑는 스크립트는 없습니다. 서울시가 신호를 바꾸면 필요합니다.
