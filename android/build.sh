@@ -8,7 +8,7 @@ set -e
 cd "$(dirname "$0")"; B=$(mktemp -d); JAR=/usr/lib/android-sdk/platforms/android-23/android.jar
 KS=${KS:-$HOME/.gangnam-walk/release.jks}; : "${KS_PASS:?서명 비밀번호를 KS_PASS로 넣어 주세요}"; export KS_PASS
 [ -f "$KS" ] || { echo "서명 키가 없습니다: $KS (다른 곳에 있으면 KS=경로)"; exit 1; }
-mkdir -p "$B/assets/app" "$B/cls"; cp ../frontend/index.html ../frontend/data.js ../frontend/leaflet.js "$B/assets/app/"
+mkdir -p "$B/assets/app" "$B/cls"; cp ../frontend/index.html ../frontend/data.js ../frontend/leaflet.js ../frontend/stores.json "$B/assets/app/"
 aapt package -f -M AndroidManifest.xml -S res -A "$B/assets" -I $JAR -F "$B/a.apk" --auto-add-overlay
 javac -nowarn -source 8 -target 8 -encoding UTF-8 -bootclasspath $JAR -d "$B/cls" $(find src -name '*.java')
 dalvik-exchange --dex --min-sdk-version=26 --output="$B/classes.dex" "$B/cls"
