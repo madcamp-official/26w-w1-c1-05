@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>걷는 속도 최적화</title>
+<style>
+:root{--ink:#142037;--soft:#5b6880;--blue:#275cff;--fill:#f0f3f8;--go:#0b7a4b;--stop:#c92a42}*{box-sizing:border-box}
+body{margin:0;background:#e9edf3;color:var(--ink);font:15px/1.55 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}main{max-width:1240px;margin:0 auto;padding:28px 20px 60px}
+h1{margin:0 0 6px;font-size:26px;letter-spacing:-.6px}h2{margin:0 0 10px;font-size:18px}p{margin:0 0 8px}.soft{color:var(--soft);font-size:14px}
+section{margin-top:16px;padding:20px;border-radius:20px;background:#fff}.row{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end}.row label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--soft)}
+input,select{height:38px;padding:0 10px;border:1px solid #d3dae5;border-radius:10px;background:#fff;color:var(--ink);font:inherit;font-weight:600;width:100%}.row input{width:130px}
+button{height:46px;padding:0 20px;border:0;border-radius:14px;background:var(--fill);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}.pri{background:var(--blue);color:#fff}button:disabled{opacity:.45;cursor:default}:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}th{padding:6px 8px;text-align:left;font-size:12.5px;color:var(--soft);white-space:nowrap}#sc th{white-space:normal;line-height:1.3;vertical-align:bottom}td{padding:6px 8px;border-top:1px solid #e6eaf1;vertical-align:middle}#sc td{padding:4px}#sc input,#sc select{height:34px;padding:0 6px;font-size:13.5px;min-width:56px}#sc td:first-child input{min-width:215px}#sc select{min-width:92px}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}td b{font-size:16px}.good{color:var(--go);font-weight:700}.bad{color:var(--stop);font-weight:700}
+#bar{height:12px;margin:12px 0 6px;border-radius:9px;background:var(--fill);overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--blue)}[hidden]{display:none!important}
+</style></head><body><main>
+<h1>걷는 속도 최적화</h1>
+<p class="soft">가상 보행자를 걷게 해서, 강남 앱의 예상 시간이 가장 잘 맞는 속도 값을 찾습니다. 인터넷 없이 이 컴퓨터 안에서만 계산합니다.</p>
+<section><div class="row"><label>상황마다 몇 명<input id="n" type="number" min="100" max="50000" step="100" value="2000"></label><label>동시에 쓸 CPU 수<input id="cpu" type="number" min="1" max="64"></label><label>늦게 도착할 때 벌점(배)<input id="pen" type="number" min="1" max="5" step="0.5" value="1"></label><button class="pri" id="go">시작</button><button id="stop" disabled>멈추기</button></div>
+<div id="bar"><i></i></div><p class="soft" id="st" role="status">"시작"을 누르세요.</p></section>
+<section id="res" hidden><h2>가장 잘 맞는 값</h2><div class="scroll"><table id="t1"></table></div><h2 style="margin-top:22px">그래서 버튼마다 시속 몇 km가 되나</h2><div class="scroll"><table id="t6"></table></div><h2 style="margin-top:22px">지금과 비교 (값을 찾을 때 쓰지 않은 날짜의 사람들로 시험)</h2><div class="scroll"><table id="t2"></table></div><p class="soft" id="note" style="margin-top:8px"></p><h2 style="margin-top:22px">상황별 오차</h2><div class="scroll"><table id="t3"></table></div><h2 style="margin-top:22px">정시 도착 확률이 맞는지</h2><p>실제로 제때 도착한 비율입니다. 맨 윗줄의 %와 가까울수록 맞는 확률입니다.</p><div class="scroll"><table id="t4"></table></div>
+<h2 style="margin-top:22px">무엇이 도착 시간을 가장 크게 바꾸나</h2><p class="soft" id="sn"></p><div class="scroll"><table id="t5"></table></div>
+<div class="row" style="margin-top:18px"><button class="pri" id="copy">결과 글로 복사</button><button id="dj">최적값 저장 (json)</button><button id="dc">사람별 결과 저장 (csv)</button></div><p class="soft" style="margin-top:8px">찾은 값은 frontend/index.html의 BASE(속도)와 swing(흔들림)에 넣으면 앱에 반영됩니다.</p></section>
+<section><h2>가상 보행자 설정</h2><p class="soft">평소 속도는 한산한 길에서 걷는 초속(m)입니다. 붐비면 "인파"만큼 느려지고, 그 결과가 "강남대로에서 실제 시속"입니다. 0.8명보다 붐비는 것은 강남대로에만 넣습니다. 비중은 상황마다 얼마나 중요하게 볼지입니다. 값의 근거와 논문은 맨 아래에 있습니다.</p><div class="scroll"><table id="sc"></table></div>
+<div class="row" style="margin-top:14px"><label>큰길 보도 속도 기준<select id="base" style="width:210px"><option value="1">서울 보도 평균</option><option value="0.86">강남구 실측 (더 느림)</option></select></label><label>내 속도를 잰 적 없는 사람 (%)<input id="w0" type="number" min="0" max="100" value="40"></label><label>1번 잰 사람 (%)<input id="w1" type="number" min="0" max="100" value="10"></label><label>3번 잰 사람 (%)<input id="w3" type="number" min="0" max="100" value="15"></label><label>8번 잰 사람 (%)<input id="w8" type="number" min="0" max="100" value="35"></label></div></section>
+<section><h2>요인을 견준 논문</h2><div class="scroll"><table id="cmp"></table></div></section>
+<section><h2>값의 근거와 출처</h2><p class="soft">실측은 직접 잰 값(일본이라고 쓴 것 말고는 모두 한국), 계산은 실측에서 계산하거나 고른 값, 가정은 근거를 찾지 못해 정한 값입니다.</p><div class="scroll"><table id="src"></table></div><ol id="ref" class="soft" style="padding-left:22px;overflow-wrap:anywhere"></ol></section>
+</main>
+<script id="core" type="text/plain">/*CORE*/</script>
+<script>
+'use strict';
+const $ = i => document.getElementById(i), GRID = []; for (let v = 16; v <= 62; v++) GRID.push(v / 10); const NG = GRID.length, CAP = 6.2, NN = [0, 1, 3, 8, 8];
+const QS = [.5, .8, .9, .95], NT = ['잰 적 없음', '1번 잼', '3번 잼', '8번 잼', '안내 중 8번 잼'];
+const BT = { s: '거북이', a: 'Auto', f: '빠른 걸음' };
+/* btn 누르는 버튼, v·sd 평소 속도의 평균과 흩어짐(m/s), ratio 오늘은 평소의 몇 배로 걷나, den 큰길 보도의 밀도(㎡당 명), start 초록불에 출발하기까지(초), stop 1km에 잠깐 서는 횟수, day w 평일 h 휴일 a 모두. 근거는 아래 SRC */
+const SC = [
+  { nm: '혼자 걷기, 평일 낮', btn: 'a', v: 1.35, sd: .28, ratio: 1, den: .3, start: 2.64, stop: .5, day: 'w', h0: 9, h1: 17, wt: 50 },
+  { nm: '둘이 걷기(친구, 연인)', btn: 'a', v: 1.35, sd: .28, ratio: .9, den: .3, start: 2.64, stop: .5, day: 'a', h0: 11, h1: 19.5, wt: 20 },
+  { nm: '처음 가는 길을 지도 보며 찾기', btn: 'a', v: 1.29, sd: .28, ratio: 1, den: .3, start: 2.64, stop: 2.2, day: 'a', h0: 10, h1: 19.5, wt: 20 },
+  { nm: '퇴근 시간만큼 붐빔', btn: 'a', v: 1.29, sd: .28, ratio: 1, den: .8, start: 2.64, stop: .5, day: 'a', h0: 12, h1: 19.5, wt: 30 },
+  { nm: '셋 이상 단체', btn: 's', v: 1.35, sd: .28, ratio: .81, den: .3, start: 2.64, stop: .5, day: 'a', h0: 11, h1: 19.5, wt: 25 },
+  { nm: '아이와 함께', btn: 's', v: 1.35, sd: .28, ratio: .8, den: .3, start: 2.64, stop: .5, day: 'a', h0: 10, h1: 18, wt: 25 },
+  { nm: '고령자(65세 이상)', btn: 's', v: 1.13, sd: .27, ratio: 1, den: .3, start: 3.26, stop: .5, day: 'a', h0: 9, h1: 18, wt: 25 },
+  { nm: '주말 매우 붐빔', btn: 's', v: 1.29, sd: .28, ratio: 1, den: 1.9, start: 2.64, stop: .5, day: 'h', h0: 12, h1: 19.5, wt: 25 },
+  { nm: '걸음이 빠른 사람, 출근 시간', btn: 'f', v: 1.57, sd: .15, ratio: 1, den: .2, start: 2.64, stop: 0, day: 'w', h0: 7.5, h1: 9.5, wt: 50 },
+  { nm: '보통 성인이 서두를 때', btn: 'f', v: 1.29, sd: .28, ratio: 1.2, den: .3, start: 2.64, stop: 0, day: 'a', h0: 7.5, h1: 19, wt: 50 },
+];
+const F = [['nm', '상황'], ['btn', '누르는 버튼', BT], ['v', '평소 속도', .01], ['sd', '사람마다 차이', .01], ['ratio', '오늘은 평소의 몇 배', .01], ['den', '인파(㎡당 명)', .1], ['start', '출발 늦음(초)', .01], ['stop', '1km에 서는 횟수', .1], ['day', '날', { w: '평일', h: '휴일', a: '모두' }], ['wt', '비중', 5]];
+const [SRC, REF, CMPP] = /*SOURCES*/;
+const real0 = s => (s.v * s.ratio * Math.max(.5, 1 - .1866 * s.den) * +$('base').value * 3.6).toFixed(1) + 'km', reals = () => SC.forEach((s, i) => { $('re' + i).textContent = real0(s); });
+$('sc').innerHTML = '<tr>' + F.map((f, n) => `<th>${f[1]}</th>` + (n === 1 ? '<th>강남대로에서<br>실제 시속</th>' : '')).join('') + '</tr>' + SC.map((s, i) => '<tr>' + F.map(([k, t, o], n) => `<td>${typeof o === 'object' ? `<select data-i="${i}" data-k="${k}" aria-label="${t}">${Object.entries(o).map(([q, n]) => `<option value="${q}"${s[k] === q ? ' selected' : ''}>${n}</option>`).join('')}</select>` : `<input data-i="${i}" data-k="${k}" aria-label="${t}" value="${s[k]}"${o ? ` type="number" step="${o}" min="0"` : ''}>`}</td>` + (n === 1 ? `<td class="n"><b id="re${i}"></b></td>` : '')).join('') + '</tr>').join('');
+$('sc').onchange = e => { const { i, k } = e.target.dataset; SC[i][k] = typeof SC[i][k] === 'number' ? Math.max(0, +e.target.value || 0) : e.target.value; reals(); }; $('base').onchange = reals; reals();
+$('src').innerHTML = '<tr><th>넣은 값</th><th>근거</th><th>내용</th><th>출처</th></tr>' + SRC.map(r => `<tr><td><b style="font-size:14px">${r[0]}</b></td><td class="${r[1] === '가정' ? 'bad' : r[1].startsWith('실측') ? 'good' : ''}">${r[1]}</td><td>${r[2]}</td><td>${r[3] ? `[${Object.keys(REF).indexOf(r[3]) + 1}]` : '없음'}</td></tr>`).join('');
+$('cmp').innerHTML = '<tr><th>연구</th><th>큰 순서</th><th>알아 둘 점</th><th>출처</th></tr>' + CMPP.map(r => `<tr><td><b style="font-size:14px">${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td>[${Object.keys(REF).indexOf(r[3]) + 1}]</td></tr>`).join('');
+$('ref').innerHTML = Object.values(REF).map(r => `<li>${r[0]} <a href="${r[1]}" target="_blank" rel="noopener">${r[1]}</a></li>`).join('');
+$('cpu').value = Math.max(1, (navigator.hardwareConcurrency || 4) - 1);
+
+/* ---------- 앱에 넣을 속도를 정하는 식: 앱과 같다 ---------- */
+const NOW = { mid: 3.7, prior: 3, s: { base: 3, mix: .5, gap: .85 }, f: { base: 5.5, mix: .5, gap: 1.05 }, spread: [.2, .18, .16, .14, .14] };
+const est = (c, n, med) => Math.min(CAP, n ? (c.mid * c.prior + med * 3.6 * n) / (c.prior + n) : c.mid);
+const speed = (c, b, a) => b === 'a' ? a : b === 's' ? Math.min(c.s.base * (1 - c.s.mix) + a * c.s.mix, a * c.s.gap) : Math.min(CAP, Math.max(c.f.base * (1 - c.f.mix) + a * c.f.mix, a * c.f.gap));
+const gi = v => Math.max(0, Math.min(NG - 1, Math.round(v * 10) - 16)), half = d => d === '20261224' || d === '20261225'; let SWAP = false; const train = (D, i) => half(D.info[i][0]) !== SWAP;   // 24, 25일 사람으로 값을 찾고 27, 29일 사람으로 시험한다
+
+let W = [], run = 0, R = null; const wait = () => new Promise(r => setTimeout(r)), say = (t, p) => { $('st').textContent = t; if (p != null) $('bar').firstElementChild.style.width = p * 100 + '%'; };
+/* 미리보기 창처럼 웹 워커(Web Worker)를 막는 곳에서는 이 창 안에서 CPU 1개로 계산한다 */
+let solo = false, inPage = null;
+function one() {
+  if (!inPage) { const t = document.createElement('script'); t.textContent = '(() => { let onmessage = null; const postMessage = m => window.__got && window.__got(m);\n' + $('core').textContent.replaceAll('<\\/', '</') + '\nwindow.__ask = d => onmessage({ data: d }); })();'; document.body.append(t); if (!window.__ask) throw new Error('이 창에서는 계산할 수 없습니다. PC 폴더의 파일을 Chrome으로 열어 주세요.'); inPage = window.__ask; }
+  const w = { onmessage: null, dead: false, terminate() { w.dead = true; }, postMessage(m) { setTimeout(() => { if (w.dead) return; try { let got; window.__got = x => { got = x; }; inPage(m); w.onmessage({ data: got }); } catch (e) { w.onerror?.(e); } }); } }; W.push(w); return w;
+}
+async function workers(k) { solo = false; try { return await real(k); } catch { W.forEach(w => w.terminate()); W = []; solo = true; return [one()]; } }
+function real(k) { const url = URL.createObjectURL(new Blob([$('core').textContent.replaceAll('<\\/', '</')], { type: 'text/javascript' })); return Promise.all(Array.from({ length: k }, () => new Promise((ok, no) => { const w = new Worker(url); W.push(w); w.onerror = e => no(new Error(e.message || '계산을 시작하지 못했습니다')); w.onmessage = () => ok(w); }))); }
+function jobs(ws, list, step) { let n = 0, done = 0; return new Promise((ok, no) => { const next = w => { if (n >= list.length) return; const j = list[n++]; w.onmessage = e => { done++; j.ok(e.data); step(done / list.length); done === list.length ? ok() : next(w); }; w.onerror = e => no(new Error(e.message)); w.postMessage(j.m); }; ws.forEach(next); if (!list.length) ok(); }); }
+function halt() { run++; W.forEach(w => w.terminate()); W = []; $('go').disabled = false; $('stop').disabled = true; }
+$('stop').onclick = () => { halt(); say('멈췄습니다.', 0); };
+const left = (t0, p) => { const s = (performance.now() - t0) / 1000 * (1 - p) / p; return s > 90 ? `약 ${Math.round(s / 60)}분 남음` : `약 ${Math.ceil(s)}초 남음`; };
+
+$('go').onclick = async () => {
+  halt(); const me = run, N = Math.max(100, Math.min(50000, +$('n').value | 0)), pen = Math.max(1, +$('pen').value || 1), G = SC.map(s => ({ ...s, base: +$('base').value })), t0 = performance.now(); $('go').disabled = true; $('stop').disabled = false; $('res').hidden = true;
+  try {
+    say('준비하고 있습니다.', 0); const ws = await workers(Math.max(1, Math.min(64, +$('cpu').value | 0))); if (me !== run) return;
+    const D = G.map(() => ({ pred: new Float32Array(N * NG), act: new Float32Array(N * NG), med: new Float32Array(N * 5), info: new Array(N) })), list = [], SZ = solo ? 10 : 50;
+    for (let f = 0; f < N; f += SZ) G.forEach((s, k) => list.push({ m: { job: 'table', G: s, gi: k, from: f, to: Math.min(N, f + SZ) }, ok: r => { D[k].pred.set(r.pred, f * NG); D[k].act.set(r.act, f * NG); D[k].med.set(r.med, f * 5); r.info.forEach((x, i) => { D[k].info[f + i] = x; }); } }));
+    const t1 = performance.now(); await jobs(ws, list, p => me === run && say(`${solo ? '이 창에서는 CPU를 1개만 쓸 수 있어 느립니다. 파일을 내려받아 Chrome으로 열면 빠릅니다. ' : ''}1/3 가상 보행자 ${(N * G.length).toLocaleString()}명이 걷고 있습니다. ${Math.round(p * 100)}%, ${left(t1, p)}`, p * .8)); if (me !== run) return;
+    say('2/3 가장 잘 맞는 값을 찾고 있습니다.', .8); await wait();
+    const nw = ['w0', 'w1', 'w3', 'w8'].map(k => Math.max(0, +$(k).value || 0)).concat(0), loss = (k, i, j) => { const e = D[k].act[i * NG + j] - D[k].pred[i * NG + j]; return e > 0 ? e * pen : -e; };
+    const LT = D.map((d, k) => { const t = new Float32Array(N * NG); for (let i = 0; i < N; i++) for (let j = 0; j < NG; j++) t[i * NG + j] = loss(k, i, j); return t; });
+    /* 비중을 넣은 평균 오차. part: 1 값을 찾는 사람들(24, 25일), 2 시험용 사람들(27, 29일) */
+    const score = (c, b, part, only, nOnly) => { let s = 0, w = 0; G.forEach((q, k) => { if (q.btn !== b || only != null && only !== k) return; for (let z = 0; z < 5; z++) { const ww = nOnly != null ? +(nOnly === z) : nw[z]; if (!ww) continue; let t = 0, n = 0; for (let i = 0; i < N; i++) { if (!D[k].info[i] || train(D[k], i) !== (part === 1)) continue; const v = LT[k][i * NG + gi(speed(c, b, est(c, NN[z], D[k].med[i * 5 + z])))]; if (v === v) { t += v; n++; } } if (n) { const a = ww * (only != null ? 1 : q.wt); s += a * t / n; w += a; } } }); return w ? s / w : NaN; };
+    const C = structuredClone(NOW), near = {}, rng = (a, b, s) => { const r = []; for (let v = a; v <= b + 1e-9; v += s) r.push(+v.toFixed(3)); return r; };
+    const find = async (b, opts, put) => { let top = Infinity, bo = null; const all = []; let t = performance.now(); for (const o of opts) { put(C, o); const s = score(C, b, 1); all.push([o, s]); if (s < top - 1e-6) { top = s; bo = o; } if (performance.now() - t > 200) { await wait(); if (me !== run) return; t = performance.now(); } } if (bo) { const cur = b === 'a' ? [NOW.mid, NOW.prior] : [NOW[b].base, NOW[b].mix, NOW[b].gap], R = opts[0].map((_, i) => Math.max(...opts.map(o => o[i])) - Math.min(...opts.map(o => o[i])) || 1), far = o => o.reduce((s, v, i) => s + Math.abs(v - cur[i]) / R[i], 0); bo = all.filter(x => x[1] <= top * 1.01).sort((x, y) => far(x[0]) - far(y[0]))[0][0]; /* 오차가 거의 같은 값들(1% 안) 중에서는 지금 값과 가장 가까운 것을 골라, 우연에 따라 답이 튀지 않게 한다 */ put(C, bo); near[b] = all.filter(([o, s]) => s <= top * 1.02 && o.slice(1).every((v, i) => v === bo[i + 1])).map(([o]) => o[0]); } };
+    const has = b => G.some(q => q.btn === b && q.wt > 0), cross = (A, B, Cc) => A.flatMap(a => B.flatMap(b => Cc ? Cc.map(c => [a, b, c]) : [[a, b]]));
+    if (has('a')) await find('a', cross(rng(3, 6, .1), [0, .1, .25, .5, 1, 2, 3, 5]), (c, o) => { [c.mid, c.prior] = o; }); if (me !== run) return;
+    if (has('s')) await find('s', cross(rng(.8, 4.8, .2), rng(0, 1, .1), [.7, .75, .8, .85, .9, .95, 1]), (c, o) => { c.s = { base: o[0], mix: o[1], gap: o[2] }; }); if (me !== run) return;
+    if (has('f')) await find('f', cross(rng(4.4, 10, .2), rng(0, 1, .1), [.9, .95, 1, 1.05, 1.1, 1.15, 1.2, 1.3]), (c, o) => { c.f = { base: o[0], mix: o[1], gap: o[2] }; }); if (me !== run) return;
+    // ---- 확률
+    const S = [...new Set([.08, .11, .14, .17, .2, .24, .28, ...NOW.spread])].sort((a, b) => a - b), M = Math.min(N, 400), cal = [], L2 = [], CZ = solo ? 5 : 30; G.forEach((q, k) => { for (let f = 0; f < M; f += CZ) { const l = []; for (let i = f; i < Math.min(M, f + CZ); i++) if (D[k].info[i]) for (const z of [0, 1, 2, 3, 4]) l.push([i, z, gi(speed(C, q.btn, est(C, NN[z], D[k].med[i * 5 + z])))]); L2.push({ m: { job: 'cal', G: q, gi: k, list: l, S }, ok: r => r.out.forEach(x => cal.push([k, ...x])) }); } });
+    const t2 = performance.now(); await jobs(ws, L2, p => me === run && say(`3/3 도착 확률을 맞추고 있습니다. ${Math.round(p * 100)}%, ${left(t2, p)}`, .85 + p * .15)); if (me !== run) return;
+    /* 실제 도착이 앱이 예상한 분포의 어디쯤인지 본다. 앱이 q라고 말하는 시각까지 실제로 닿은 비율이 q와 같아야 맞는 확률이다. 흔들림은 예상 분포와 실제의 거리(CRPS)가 가장 작은 값을 고른다 */
+    const calOf = (z, si, part) => { let w = 0, c = 0; const hit = QS.map(() => 0); for (const [k, i, zz, r] of cal) if (zz === z && (!part || train(D[k], i) === (part === 1))) { const a = G[k].wt; w += a; c += a * r[si][1]; QS.forEach((q, n) => { if (r[si][0] <= q) hit[n] += a; }); } return { hit: hit.map(x => x / w), crps: c / w }; };
+    const pickS = NN.map((_, z) => { let b = 0, d = Infinity; S.forEach((_, i) => { const c = calOf(z, i, 1).crps; if (c < d) { d = c; b = i; } }); return b; }); C.spread = pickS.map(i => S[i]);
+    // ---- 요인 비교
+    const sen = [], L3 = [], GS = { ...G[0], v: 1.29, sd: 0, day: 'a', h0: 8, h1: 20 }; for (let f = 0; f < Math.min(3000, N); f += 50) L3.push({ m: { job: 'sense', G: GS, F: FAC.map(x => x[1]), from: f, to: Math.min(N, f + 50) }, ok: r => sen.push(...r.out) });
+    await jobs(ws, L3, () => me === run && say('3/3 무엇이 도착 시간을 가장 크게 바꾸는지 견주고 있습니다.', .99)); if (me !== run) return;
+    const ok3 = sen.filter(r => r.slice(2).every(l => l.every(x => x === x))), stat = k => { const a = ok3.map(r => r[k + 2].reduce((s, x) => s + Math.abs(x), 0) / r[k + 2].length), q = ok3.flatMap(r => r[k + 2].map(Math.abs)).sort((x, y) => x - y); return [a.reduce((s, x) => s + x, 0) / a.length, q[q.length * .9 | 0]]; };
+    const sense = { n: ok3.length, T: ok3.reduce((s, r) => s + r[0], 0) / ok3.length, x: ok3.reduce((s, r) => s + r[1], 0) / ok3.length, L: [...FAC.map((f, k) => [f[0], ...stat(k)]), ['신호등이 언제 바뀌는지 모를 때 (평균으로 계산)', ...stat(FAC.length)], ['신호 대기를 아예 넣지 않을 때', ...stat(FAC.length + 1)]].sort((a, b) => b[1] - a[1]) };
+    R = { sense, G, D, N, C, pen, nw, near, score, cal: NN.map((_, z) => ({ z, was: calOf(z, S.indexOf(NOW.spread[z]), 2), now: calOf(z, pickS[z], 2), s: S[pickS[z]] })), raw: { cal, S, calOf, pickS }, sec: (performance.now() - t0) / 1000 }; show(); halt(); say(`끝났습니다. ${(N * G.length).toLocaleString()}명, ${Math.round(R.sec)}초 걸렸습니다.`, 1); document.title = '완료 - 걷는 속도 최적화';
+  } catch (e) { if (me !== run) return; halt(); say('오류가 나서 멈췄습니다: ' + e.message, 0); }
+};
+/* 요인 비교에 넣는 값. 근거는 SRC와 같다. 두 값이 있으면 둘의 평균을 본다 */
+const FAC = [
+  ['붐비는 정도 (주말 매우 붐빔)', [{ den: 1.9 }]], ['걸음이 느린 사람과 빠른 사람 (하위, 상위 15%)', [{ v: 1.01 }, { v: 1.57 }]], ['서두름 (1.2배)', [{ v: 1.29 * 1.2 }]], ['셋 이상 단체', [{ v: 1.29 * 1.09 / 1.25 }]], ['보도 속도 자료 차이 (서울 평균, 강남구 실측)', [{ base: .86 }]], ['고령자', [{ v: 1.13, start: 3.26 }]], ['퇴근 시간만큼 붐빔', [{ den: .8 }]],
+  ['같은 사람의 날마다 차이 (5%)', [{ v: 1.29 * .95 }, { v: 1.29 * 1.05 }]], ['처음 가는 길에서 멈춤 (1km에 2.2번)', [{ stop: 2.2 }]], ['돌아가는 거리 (5%)', [{ det: 1.05 }]], ['초록불에 늦게 출발 (2.64초)', [{ start: 0 }]],
+];
+const mmss = s => !Number.isFinite(s) ? '-' : s < 60 ? Math.round(s) + '초' : `${Math.floor(Math.round(s) / 60)}분 ${Math.round(s) % 60}초`, pc = v => Number.isFinite(v) ? Math.round(v * 100) + '%' : '-';
+const diff = (a, b) => !Number.isFinite(a) || !Number.isFinite(b) ? '-' : Math.abs(b - a) < .5 ? '같음' : `<span class="${b < a ? 'good' : 'bad'}">${Math.abs(Math.round((b - a) / a * 100))}% ${b < a ? '줄어듦' : '늘어남'}</span>`;
+const PAR = () => { const { C, near } = R, r = l => l?.length > 1 ? `${l[0]}~${l.at(-1)}` : '-', T = [['Auto', '잰 값이 없을 때 속도 (km/h)', NOW.mid, C.mid, r(near.a)], ['Auto', '적게 쟀을 때 위 속도를 섞는 정도 (잰 횟수로 쳐서)', NOW.prior, C.prior, '']]; for (const [k, n, g] of [['s', '거북이', '내 속도의 최대 몇 배'], ['f', '빠른 걸음', '내 속도의 최소 몇 배']]) T.push([n, '기준 속도 (km/h)', NOW[k].base, C[k].base, r(near[k])], [n, '내 속도를 섞는 비율', NOW[k].mix, C[k].mix, ''], [n, g, NOW[k].gap, C[k].gap, '']); NN.forEach((_, z) => T.push(['확률', `속도 흔들림, ${NT[z]}`, NOW.spread[z], C.spread[z], ''])); return T; };
+const CMP = () => Object.keys(BT).flatMap(b => R.G.some(q => q.btn === b) ? [[0, '잰 적 없음'], [3, '8번 잼']].map(([z, t]) => [BT[b], t, R.score(NOW, b, 2, null, z), R.score(R.C, b, 2, null, z)]) : []);
+const BYG = () => R.G.map((q, k) => [q.nm, BT[q.btn], ...[0, 3].flatMap(z => [R.score(NOW, q.btn, 2, k, z), R.score(R.C, q.btn, 2, k, z)])]);
+function show() {
+  $('res').hidden = false; $('t1').innerHTML = '<tr><th>버튼</th><th>값</th><th class="n">지금</th><th class="n">가장 잘 맞는 값</th><th class="n">거의 비슷한 범위</th></tr>' + PAR().map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td class="n">${r[2]}</td><td class="n"><b>${r[3]}</b></td><td class="n">${r[4]}</td></tr>`).join('');
+  const MY = [0, 3.6, 4.2, 4.7, 5.4], sp3 = (c, b, v) => speed(c, b, v ? est(c, 8, v / 3.6) : est(c, 0)).toFixed(1); $('t6').innerHTML = '<tr><th>내 속도 (시속)</th>' + Object.values(BT).map(n => `<th class="n">${n}: 지금</th><th class="n">바꾼 뒤</th>`).join('') + '</tr>' + MY.map(v => `<tr><td>${v ? v + 'km (8번 잼)' : '잰 적 없음'}</td>${Object.keys(BT).map(b => `<td class="n">${sp3(NOW, b, v)}</td><td class="n"><b>${sp3(R.C, b, v)}</b></td>`).join('')}</tr>`).join('');
+  $('t2').innerHTML = '<tr><th>버튼</th><th>내 속도</th><th class="n">지금 평균 오차</th><th class="n">바꾼 뒤</th><th class="n">차이</th></tr>' + CMP().map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td class="n">${mmss(r[2])}</td><td class="n"><b>${mmss(r[3])}</b></td><td class="n">${diff(r[2], r[3])}</td></tr>`).join('');
+  $('note').textContent = R.pen > 1 ? `늦게 도착하는 오차는 ${R.pen}배로 쳤습니다.` : '오차는 예상 시간과 실제 시간의 차이를 평균한 값입니다.';
+  $('t3').innerHTML = '<tr><th>상황</th><th>버튼</th><th class="n">잰 적 없음: 지금</th><th class="n">바꾼 뒤</th><th class="n">8번 잼: 지금</th><th class="n">바꾼 뒤</th></tr>' + BYG().map(r => `<tr><td>${esc(r[0])}</td><td>${r[1]}</td>${r.slice(2).map((v, i) => `<td class="n${i % 2 ? v < r[1 + i + 0] - .5 ? ' good' : v > r[1 + i + 0] + .5 ? ' bad' : '' : ''}">${mmss(v)}</td>`).join('')}</tr>`).join('');
+  $('sn').textContent = `같은 길을 같은 시각에 걷되 한 가지만 바꿨을 때 도착이 달라지는 시간입니다. ${R.sense.n.toLocaleString()}번 걸은 평균이고, 기준은 평균 ${mmss(R.sense.T)}, 신호등 ${R.sense.x.toFixed(1)}곳입니다.`;
+  $('t5').innerHTML = '<tr><th>순위</th><th>요인</th><th class="n">평균 차이</th><th class="n">10번 중 1번은 이보다 큼</th><th style="width:34%"></th></tr>' + R.sense.L.map((r, i) => `<tr><td>${i + 1}</td><td>${r[0]}</td><td class="n"><b>${mmss(r[1])}</b></td><td class="n">${mmss(r[2])}</td><td><span style="display:block;height:12px;border-radius:6px;background:var(--blue);width:${r[1] / R.sense.L[0][1] * 100}%"></span></td></tr>`).join('');
+  $('t4').innerHTML = `<tr><th>내 속도</th><th class="n">속도 흔들림</th>${QS.map(q => `<th class="n">앱이 ${q * 100}%라고 할 때</th>`).join('')}</tr>` + R.cal.flatMap(c => [[`${NT[c.z]}, 지금`, NOW.spread[c.z], c.was], [`${NT[c.z]}, 바꾼 뒤`, c.s, c.now]]).map((r, i) => `<tr><td>${i % 2 ? '<b>' + r[0] + '</b>' : r[0]}</td><td class="n">${r[1]}</td>${r[2].hit.map(h => `<td class="n">${i % 2 ? '<b>' + pc(h) + '</b>' : pc(h)}</td>`).join('')}</tr>`).join('');
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+const text = () => `[걷는 속도 최적화 결과] 상황마다 ${R.N}명, 늦음 벌점 ${R.pen}배, 잰 횟수 0/1/3/8번 비중 ${R.nw.join('/')}, 보도 속도 기준 ${R.G[0].base}\n\n값: ${JSON.stringify(R.C)}\n\n버튼마다 시속 (지금 > 뒤)\n${[0, 3.6, 4.2, 4.7, 5.4].map(v => `${v ? '내 속도 ' + v : '잰 적 없음'}: ${Object.keys(BT).map(b => `${BT[b]} ${speed(NOW, b, v ? est(NOW, 8, v / 3.6) : est(NOW, 0)).toFixed(1)} > ${speed(R.C, b, v ? est(R.C, 8, v / 3.6) : est(R.C, 0)).toFixed(1)}`).join(', ')}`).join('\n')}\n\n버튼 / 내 속도 / 지금 오차 / 바꾼 뒤\n${CMP().map(r => `${r[0]} / ${r[1]} / ${mmss(r[2])} / ${mmss(r[3])}`).join('\n')}\n\n상황 / 잰 적 없음 지금, 뒤 / 8번 잼 지금, 뒤\n${BYG().map(r => `${r[0]} (${r[1]}) / ${mmss(r[2])}, ${mmss(r[3])} / ${mmss(r[4])}, ${mmss(r[5])}`).join('\n')}\n\n확률: 앱이 50/80/90/95%라고 할 때 실제로 제때 도착\n${R.cal.map(c => `${NT[c.z]}: 지금(흔들림 ${NOW.spread[c.z]}) ${c.was.hit.map(pc).join('/')}, 뒤(${c.s}) ${c.now.hit.map(pc).join('/')}`).join('\n')}\n\n무엇이 도착 시간을 가장 크게 바꾸나 (평균 차이, 10번 중 1번은 이보다 큼)\n${R.sense.L.map((r, i) => `${i + 1}. ${r[0]} / ${mmss(r[1])}, ${mmss(r[2])}`).join('\n')}\n\n설정: ${JSON.stringify(R.G)}`;
+const save = (name, body, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+$('copy').onclick = async () => { const t = text(); try { await navigator.clipboard.writeText(t); } catch { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); const ok = document.execCommand('copy'); if (!ok) { a.style.cssText = 'display:block;width:100%;height:220px;margin-top:12px'; $('copy').parentNode.after(a); a.select(); $('copy').textContent = 'Ctrl+C를 누르세요'; return; } a.remove(); } $('copy').textContent = '복사했습니다'; setTimeout(() => { $('copy').textContent = '결과 글로 복사'; }, 1800); };
+$('dj').onclick = () => save('최적값.json', JSON.stringify({ 값: R.C, 지금값: NOW, 사람수: R.N, 늦음벌점: R.pen, 잰횟수비중: R.nw, 설정: R.G, 오차: CMP() }, null, 1), 'application/json');
+$('dc').onclick = () => { const q = s => `"${String(s).replace(/"/g, '""')}"`, o = ['상황,버튼,날짜,출발(자정부터 초),출발지,도착지,평소 속도 km/h,오늘 속도 km/h,잰 횟수,앱 속도(지금),예상 초(지금),실제 초(지금),앱 속도(바꾼 뒤),예상 초(바꾼 뒤),실제 초(바꾼 뒤),용도'];
+  R.G.forEach((s, k) => { const d = R.D[k]; for (let i = 0; i < R.N; i++) { const f = d.info[i]; if (!f) continue; for (const z of [0, 3]) { const c = [NOW, R.C].flatMap(c => { const j = gi(speed(c, s.btn, est(c, NN[z], d.med[i * 5 + z]))); return [GRID[j], Math.round(d.pred[i * NG + j]), Math.round(d.act[i * NG + j])]; }); o.push([q(s.nm), BT[s.btn], f[0], f[1], q(f[2]), q(f[3]), f[4], f[5], NN[z], ...c, train(d, i) ? '값 찾기' : '시험'].join()); } } }); save('사람별결과.csv', '\ufeff' + o.join('\n'), 'text/csv'); };
+</script></body></html>

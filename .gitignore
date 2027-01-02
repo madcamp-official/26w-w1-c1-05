@@ -54,3 +54,14 @@ DerivedDataCache/
 
 # Godot
 .godot/
+
+# ---------- 강남 초록불 길찾기 ----------
+# 인증키, 호출 횟수, 안드로이드 앱 서명 키 (절대 올리지 말 것)
+*-key
+*-usage.json
+*.jks
+*.keystore
+
+# 서울시 신호 원본 (용량이 큼)
+data/*.csv
+data/*.zip
