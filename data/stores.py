@@ -38,13 +38,13 @@ def gap(P, x, y):
         o = min(o, math.hypot((x - a) * MX - t * u, (y - b) * MY - t * v))
     return o
 def which(x, y):
-    """좌표가 들어 있는 건물. 없으면 10m 안에서 가장 가까운 건물"""
+    """(좌표가 들어 있는 건물, 10m 안에서 가장 가까운 건물, 그 거리). 없으면 -1"""
     near = [(i, s) for i, s in enumerate(shapes) if s[0] == 'b' and s[2] - 30 < x < s[4] + 30 and s[3] - 30 < y < s[5] + 30]
     inn = [i for i, s in near if holds(s[1], x, y)]
-    if inn: return min(inn, key=lambda i: osm[i][2])
-    d = min(((gap(s[1], x, y), i) for i, s in near), default=(99, -1)); return d[1] if d[0] <= 10 else -1
+    if inn: return min(inn, key=lambda i: osm[i][2]), -1, 0
+    d = min(((gap(s[1], x, y), i) for i, s in near), default=(99, -1)); return -1, d[1] if d[0] <= 10 else -1, d[0]
 
-# ---------- 가게 ----------
+# ---------- 가게와 주소 ----------
 def bname(s):
     """건물명 칸에는 '전체', '지하2층역삼K빌딩', '출구외'처럼 잘못 적힌 값이 많다. 층은 떼고, 이름이 아닌 것은 버린다"""
     s = re.sub(r'^(지하|지상|비)?\d*(~\d+)?층(전체|일부|지상)?', '', re.sub(r'\s+', ' ', s).strip()).strip()
@@ -54,24 +54,36 @@ def floor(s):
     s = s.strip().upper(); m = re.fullmatch(r'(B|지하?)?\s*(\d{1,2})?층?', s)
     if not s or not m or not (m[1] or m[2]): return 0
     n = int(m[2] or 1); return (-n if m[1] else n) if 0 < n < 80 else 0
-z = zipfile.ZipFile(sys.argv[1]); big = max(z.infolist(), key=lambda i: i.file_size); blds, total = {}, 0
+z = zipfile.ZipFile(sys.argv[1]); big = max(z.infolist(), key=lambda i: i.file_size); one, total = {}, 0                       # one: 건물관리번호마다 하나
 for r in csv.DictReader(io.TextIOWrapper(z.open(big), encoding='utf-8-sig')):
     try: la, lo = float(r['위도']), float(r['경도'])
     except ValueError: continue
     if not (zone['s'] < la < zone['n'] and zone['w'] < lo < zone['e']): continue
-    total += 1; kind = r['상권업종소분류명']; grp = EXTRA.get(kind) or GROUP.get(r['상권업종대분류명']); x, y = q(la, lo); i = which(x, y)
-    road = re.sub(r'^서울특별시 ', '', r['도로명주소']).strip(); b = blds.setdefault(i if i >= 0 else 'x' + r['건물관리번호'], {'i': i, 'at': collections.Counter(), 'nm': collections.Counter(), 'ad': collections.Counter(), 's': {}})
-    b['at'][(round(x), round(y))] += 1; b['ad'][road] += 1
+    total += 1; kind = r['상권업종소분류명']; grp = EXTRA.get(kind) or GROUP.get(r['상권업종대분류명']); x, y = q(la, lo)
+    road = re.sub(r'^서울특별시 ', '', r['도로명주소']).strip(); b = one.setdefault(r['건물관리번호'], {'i': -1, 'n': 0, 'at': collections.Counter(), 'nm': collections.Counter(), 'ad': collections.Counter(), 's': {}})
+    b['n'] += 1; b['at'][(round(x), round(y))] += 1; b['ad'][road] += 1
     if bname(r['건물명']): b['nm'][bname(r['건물명'])] += 1
     if not grp or kind in SKIP: continue
     nm, br = re.sub(r'\s+', ' ', r['상호명']).strip(), r['지점명'].strip()
     if br and br not in nm: nm += ' ' + br
     if nm and nm != '업소명없음': b['s'].setdefault(nm.lower().replace(' ', ''), (nm[:40], label(kind), grp, floor(r['층정보'])))
+# 어느 건물 그림인지: 좌표가 안에 들어 있는 것부터 정한다. 밖이면 아직 주인이 없는 10m 안의 그림을 가까운 순서로 준다. 남의 그림에 다른 건물 주소가 붙지 않게 한다
+at = {k: which(*b['at'].most_common(1)[0][0]) for k, b in one.items()}; own = {k: a[0] for k, a in at.items() if a[0] >= 0}; taken = set(own.values())
+for k, (_, i, d) in sorted(at.items(), key=lambda a: a[1][2]):
+    if k not in own and i >= 0 and i not in taken: own[k] = i; taken.add(i)
+blds = {}
+for k, b in one.items():
+    i = own.get(k, -1); o = blds.setdefault(i if i >= 0 else 'x' + k, b)
+    o['i'] = i
+    if o is not b:
+        o['n'] += b['n']
+        for c in ('at', 'nm', 'ad'): o[c].update(b[c])
+        for c, s in b['s'].items(): o['s'].setdefault(c, s)
 named = re.compile(r'^\d+동?[~]?$|^\d|경비소|관리사무소|화장실|^상가$|^아파트$')
 for i, (k, nm, area, v) in enumerate(osm):                                  # 가게가 없어도 이름이 있는 건물은 넣는다
     if k == 'b' and nm and not named.search(nm) and i not in blds:
         s = shapes[i]; c = (round((s[2] + s[4]) / 2), round((s[3] + s[5]) / 2)); la, lo = 37.49 + c[1] / Q, 127.02 + c[0] / Q
-        if zone['s'] < la < zone['n'] and zone['w'] < lo < zone['e']: blds[i] = {'i': i, 'at': collections.Counter([c]), 'nm': collections.Counter(), 'ad': collections.Counter(), 's': {}}
+        if zone['s'] < la < zone['n'] and zone['w'] < lo < zone['e']: blds[i] = {'i': i, 'n': 0, 'at': collections.Counter([c]), 'nm': collections.Counter(), 'ad': collections.Counter(), 's': {}}
 # 한 건물이 여러 조각으로 그려진 경우(예: 교보타워): 80m 안의 같은 이름은 가게가 가장 많은 조각 하나로 모은다
 same, by = {}, collections.defaultdict(list)
 for i in [i for i in blds if isinstance(i, int) and osm[i][1] and not named.search(osm[i][1])]: by[osm[i][1]].append(i)
@@ -81,17 +93,31 @@ for l in by.values():
         u, v = blds[i]['at'].most_common(1)[0][0]
         if math.hypot((u - x) * MX, (v - y) * MY) < 80:
             for k, s in blds[i]['s'].items(): blds[l[0]]['s'].setdefault(k, s)
-            same[i] = l[0]; del blds[i]
+            blds[l[0]]['ad'].update(blds[i]['ad']); blds[l[0]]['n'] += blds[i]['n']; same[i] = l[0]; del blds[i]
+# 건물명 칸에 회사 이름이나 '제이', '진흥' 같은 줄임말이 적힌 경우가 있다. 건물 이름으로 볼 수 있는 것만 쓰고, 나머지는 도로명주소로 보여 준다
+real = re.compile(r'(빌딩|타워|프라자|플라자|오피스텔|센터|센타|하우스|빌라|빌라트|아파트|맨션|맨숀|빌|상가|스퀘어|캐슬|팰리스|회관|교회|성당|호텔|병원|밸류|타운|시티|씨티|하이브|파크|월드|텔|쇼핑센터|주상복합|플레이스|힐스|밀라트|[가-힣]{2,}\s?[A-Z]동|사옥|학교|주유소|써밋|빌리지)(\s?\d*(동|차|관))?$|타워|빌딩|오피스텔')
+fake = re.compile(r'^(아파트|상가|빌라|오피스텔|빌딩|타워|맨션|병원|빌|주상복합)$|비즈.*센터|출구|옆|코너|간판|명칭|[가-힣]동$|\d층')
+# 지도에 이름만 있고 주소가 없는 건물(예: 교보타워): 80m 안에 상가정보의 같은 이름이 있으면 그 주소와 가게를 가져온다
+mid = lambda b: b['at'].most_common(1)[0][0]
+for i in [i for i in blds if isinstance(i, int) and not blds[i]['ad'] and osm[i][1]]:
+    for k, b in list(blds.items()):
+        if k == i or not b['ad'] or osm[i][1].replace(' ', '') not in {n.replace(' ', '') for n in b['nm']}: continue
+        (x, y), (u, v) = mid(blds[i]), mid(b)
+        if math.hypot((u - x) * MX, (v - y) * MY) > 80 or isinstance(k, int) and osm[k][1]: continue
+        for a in same: same[a] = i if same[a] == k else same[a]
+        if isinstance(k, int): same[k] = i
+        b['i'] = i; blds[i] = b; del blds[k]; break
 groups = list(dict.fromkeys([*GROUP.values()])); cats, no, out = [], {}, []
 for b in blds.values():
     top = lambda c: c.most_common(1)[0][0] if c else ''
-    nm = osm[b['i']][1] if b['i'] >= 0 and osm[b['i']][1] and not named.search(osm[b['i']][1]) else top(b['nm']); ad = top(b['ad'])
-    if not nm and not b['s']: continue
+    good = collections.Counter({k: v for k, v in b['nm'].items() if real.search(k) and not fake.search(k)})
+    nm = osm[b['i']][1] if b['i'] >= 0 and osm[b['i']][1] and not named.search(osm[b['i']][1]) else top(good); ad = top(b['ad'])
+    if not nm and not ad: continue
     l = []
     for s in sorted(b['s'].values(), key=lambda s: (s[3] == 0, s[3], s[0])):
         if s[1:3] not in no: no[s[1:3]] = len(cats); cats.append([s[1], groups.index(s[2])])
         l.append([s[0], no[s[1:3]], s[3]])
-    out.append([b['i'], *top(b['at']), nm, ad, l])
+    out.append([b['i'], *top(b['at']), nm, ad, l, round(b['n'] + (osm[b['i']][2] / 40 if b['i'] >= 0 else 0))])      # 마지막 값: 지도에 이름을 먼저 적을 순서 (가게, 사무실 수와 넓이)
 out.sort(key=lambda b: (b[0] < 0, b[0])); p = os.path.join(WEB, 'stores.json')
 with open(p, 'w', encoding='utf-8', newline='\n') as f: json.dump({'from': re.sub(r'\D', '', os.path.basename(sys.argv[1]))[-6:], 'groups': groups, 'cats': cats, 'same': same, 'b': out}, f, ensure_ascii=False, separators=(',', ':'))
 n = sum(len(b[5]) for b in out); print(f'frontend/stores.json 완료 ({os.path.getsize(p) // 1024}KB): 구역 안 {total}곳 가운데 {n}곳, 건물 {len(out)}곳 (지도 모양과 맞은 건물 {sum(b[0] >= 0 for b in out)}곳)')
