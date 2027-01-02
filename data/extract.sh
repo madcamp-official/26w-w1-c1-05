@@ -1,0 +1,3 @@
+#!/bin/bash
+# 전일 신호 zip에서 구역 안 26개 교차로의 보행신호만 뽑는다: extract.sh 파일.zip 결과.csv
+unzip -p "$1" | LC_ALL=C awk -F, 'BEGIN{n=split("34 109 449 1375 1424 2207 2978 2979 2985 3001 3052 3054 3055 3303 3309 4567 4568 20034 21183 21375 22203 22969 22979 22985 23054 23055",a," ");for(i=1;i<=n;i++)k[a[i]]=1;m=split("NT NE ET SE ST SW WT NW",D," ")} NR==1{for(i=1;i<=NF;i++)c[$i]=i;for(i=1;i<=m;i++){r[i]=c[D[i]"_PDSG_RMDR_CS"];s[i]=c[D[i]"_PDSG_STAT_NM"]}next} ($9 in k){o=$9","$2;for(i=1;i<=m;i++){v=$(s[i]);if(v!=""){q=(v~/Allowed/)?"G":(v~/clear/)?"F":(v~/^stop/)?"R":"?"v;o=o","D[i]":"q":"$(r[i])}}print o}' > "$2"
