@@ -72,7 +72,9 @@
 | 이동 속도 | 거북이, Auto, 빠른 걸음. Auto는 걷는 동안 내 속도를 재서 맞춘다 | 필수 |
 | 지하철 | 가장 빠른 출구와, 다음 열차 두 대를 탈 확률 | 선택 |
 | 후보 길 | 다른 횡단보도로 가는 길을 회색으로 보여 준다 | 선택 |
-| 즐겨찾기 | 자주 가는 길을 이 기기에 저장한다 | 선택 |
+| 로그인 | 아이디와 비밀번호로 가입하고 로그인한다. 로그인하지 않아도 길찾기는 모두 쓸 수 있다 | 선택 |
+| 즐겨찾기 | 목적지를 저장한다. 누르면 그 목적지와 현재 위치로 경로 설정을 연다. 로그인하면 계정에 저장해 다른 기기에서도 보고, 아니면 이 기기에만 저장한다 | 선택 |
+| 홈 바로가기 | 로그인하면 안내를 많이 시작한 즐겨찾기 2곳을 홈에 보여 준다 | 선택 |
 | 안드로이드 앱 | 같은 화면을 휴대폰 앱으로 쓴다 (`android/gangnam-walk.apk`) | 선택 |
 
 ---
@@ -84,7 +86,10 @@
 ```
 홈 (지도)
 ├─ 길찾기: 출발지와 도착지 고르기 (지하철역, 교차로, 건물 이름, 현재 위치, 지도에서 누르기)
-├─ 즐겨찾기
+├─ 메뉴
+│  ├─ 로그인, 가입 / 내 계정 (즐겨찾기 옮기기, 로그아웃, 계정 삭제)
+│  └─ 즐겨찾기 (이름 고치기, 지우기)
+├─ 홈 바로가기 2곳 (로그인했을 때)
 ├─ 신호 정보: 지금 쓰는 신호 자료 안내, 휴대폰 앱에서는 PC 서버 연결
 └─ 경로 설정: 지하철 노선과 방면, 이동 속도, 목표 시간, 확률
    ├─ 자세히: 출구별 시간, 길 순서와 횡단보도마다 기다리는 시간
@@ -105,9 +110,40 @@
 
 ## DB 스키마
 
-**데이터베이스는 쓰지 않습니다.** 바뀌지 않는 자료는 JSON 파일로 저장하고, 사용자의 즐겨찾기와 걷는 속도는 그 사람의 기기(localStorage)에만 저장합니다.
+계정과 즐겨찾기는 **PostgreSQL(Supabase)**에 저장합니다. 바뀌지 않는 자료는 JSON 파일로, 걷는 속도와 로그인하지 않은 사람의 즐겨찾기는 그 사람의 기기(localStorage)에 저장합니다.
 
-### 테이블 목록
+```mermaid
+erDiagram
+  users ||--o{ sessions : "로그인"
+  users ||--o{ favorites : "저장"
+  users {
+    bigint id PK
+    text login_id UK "아이디"
+    text password "섞은 값 (PBKDF2)"
+    timestamptz created_at
+  }
+  sessions {
+    bytea token_hash PK "쿠키 값의 SHA-256"
+    bigint user_id FK
+    timestamptz expires_at "30일"
+  }
+  favorites {
+    bigint id PK
+    bigint user_id FK
+    text name "화면에 보일 이름"
+    jsonb place "목적지"
+    integer uses "안내를 시작한 횟수"
+    timestamptz last_used
+    timestamptz created_at
+  }
+```
+
+- 만드는 SQL은 `backend/schema.sql`에 있고, 서버가 처음 연결할 때 없는 테이블만 만듭니다.
+- 같은 계정에 같은 목적지는 한 번만 저장됩니다(`UNIQUE (user_id, place)`). 계정마다 30개까지입니다.
+- 계정을 삭제하면 로그인 기록과 즐겨찾기도 함께 지워집니다(`ON DELETE CASCADE`).
+- 비밀번호는 되돌릴 수 없는 값(PBKDF2-SHA512, 21만 번)으로 바꿔 저장합니다. 로그인 쿠키도 해시만 저장합니다.
+
+### 파일 목록
 
 | 파일 | 설명 |
 |---|---|
@@ -118,7 +154,7 @@
 
 신호 주기, 길, 건물 파일을 `data/build.py`가 `frontend/data.js` 하나로 합칩니다. 자료를 다시 만드는 방법은 [data/README.md](data/README.md)에 있습니다.
 
-### 주요 테이블 스키마
+### 주요 파일 구조
 
 `signal_plan.json`의 한 칸입니다.
 
@@ -145,19 +181,30 @@
 | GET | `/api/status` | 서버 상태 | 없음 | `key`, `subway`(인증키가 있는지), `calls`(오늘 부른 횟수), `daily`(하루 한도) | 없음 |
 | GET | `/api/signals` | 보행신호의 지금 색과 남은 시간 | `ids=1424,2979!` 교차로 번호. 뒤에 `!`를 붙이면 더 새 값, `!!`는 가장 새 값 | `items[번호].dirs[방향]` = `s`(색), `cs`(남은 시간, 0.1초 단위) | 없음 |
 | GET | `/api/subway` | 지하철 도착 정보 | `station=강남` (강남, 신논현, 논현) | `trains[]` = 노선, 방면, 도착 시각(`at`) | 없음 |
+| GET | `/api/me` | 계정 기능이 켜져 있는지, 로그인한 계정과 즐겨찾기 | 없음 | `on`, `me.id`, `items[]` | 없음 |
+| DELETE | `/api/me` | 계정 삭제. 테스트 계정은 403 | 없음 | `ok` | 로그인 |
+| POST | `/api/signup` | 가입하고 로그인 | `id`(2~20자), `pw`(8자 이상) | `me`, `items[]`, 로그인 쿠키. 이미 있는 아이디는 409 | 없음 |
+| POST | `/api/login` | 로그인 | `id`, `pw` | `me`, `items[]`, 로그인 쿠키. 틀리면 401, 10번 틀리면 429 | 없음 |
+| POST | `/api/logout` | 로그아웃 | 없음 | `ok` | 없음 |
+| GET | `/api/favorites` | 즐겨찾기 목록 | 없음 | `items[]` = `id`, `nm`(이름), `to`(목적지), `uses`(안내를 시작한 횟수), `last` | 로그인 |
+| POST | `/api/favorites` | 저장. 30개가 넘으면 409 | `nm`, `to` | 바뀐 `items[]` | 로그인 |
+| POST | `/api/favorites/import` | 브라우저의 즐겨찾기를 계정으로 옮기기 | `items[]` | 바뀐 `items[]` | 로그인 |
+| POST | `/api/favorites/{id}/use` | 안내를 시작한 횟수 세기 | 없음 | 바뀐 `items[]` | 로그인 |
+| PATCH | `/api/favorites/{id}` | 이름 바꾸기 | `nm` | 바뀐 `items[]` | 로그인 |
+| DELETE | `/api/favorites/{id}` | 지우기 | 없음 | 바뀐 `items[]` | 로그인 |
 
-서울시 API의 인증키는 서버에만 있고, 접속한 사람에게 보이지 않습니다. POST, PUT, DELETE는 없습니다.
+서울시 API의 인증키는 서버에만 있고, 접속한 사람에게 보이지 않습니다. 로그인은 HttpOnly 쿠키로 확인하고, 바꾸는 요청(POST, PATCH, DELETE)은 우리 화면에서 보낸 것만 받습니다.
 
 ---
 
 ## 배포 결과물
 
-- **서비스 URL:** 아직 배포하지 않음
+- **서비스 URL:** https://gangnam-walk.onrender.com (무료 서버라 한동안 쉬었으면 처음 열 때 1분쯤 걸립니다)
 - **시연 영상:** (선택)
 
 ### 실행 방법
 
-필요한 것은 **Python 3.9 이상** 하나입니다. 따로 설치할 패키지는 없습니다.
+필요한 것은 **Python 3.9 이상** 하나입니다. 로그인을 켤 때만 패키지를 설치합니다(아래 [로그인 켜기](#로그인-켜기)).
 
 ```bash
 git clone https://github.com/madcamp-official/26w-w1-c1-05.git
@@ -178,14 +225,31 @@ python backend/server.py
 
 > **인증키를 저장소에 올리지 마세요.** 키는 프로젝트 폴더가 아니라 사용자 폴더의 `.gangnam-walk`에 저장됩니다. 앱 서명 키(`release.jks`)도 올리지 마세요.
 
+### 로그인 켜기
+
+환경 변수 `DATABASE_URL`이 있을 때만 켜집니다. 없으면 로그인이 보이지 않고, 즐겨찾기는 브라우저에만 저장됩니다. 나머지는 똑같이 됩니다.
+
+| 환경 변수 | 값 |
+|---|---|
+| `DATABASE_URL` | PostgreSQL 연결 주소. Supabase에서는 Connect 화면의 **Transaction pooler** 주소를 `[YOUR-PASSWORD]`까지 그대로 |
+| `DB_PASSWORD` | DB 비밀번호. 주소에 직접 적었으면 없어도 된다 |
+| `TEST_USER` | `0`이면 테스트 계정을 만들지 않는다 |
+
+- **패키지:** `pip install -r backend/requirements.txt` (Render에서는 Build Command)
+- **테스트 계정:** `user` / `1234`. 여럿이 함께 쓰는 계정이라 개인 정보를 저장하지 마세요.
+- **시험:** `verify/accounts_check.py` (비어 있는 시험용 DB가 필요하다)
+- 휴대폰 앱(APK)에는 아직 로그인이 없고, 즐겨찾기를 기기에만 저장합니다.
+
+> **DB 비밀번호를 저장소에 올리지 마세요.**
+
 ### 기술 스택
 
 | 분류 | 사용 기술 |
 |---|---|
 | Frontend | HTML, CSS, JavaScript (프레임워크 없음), Leaflet 1.9.4 (지도) |
-| Backend | Python 표준 라이브러리 (`http.server`) |
-| Database | 없음. JSON 파일과 브라우저 저장소(localStorage) |
-| Deployment | 아직 없음. PC에서 실행 |
+| Backend | Python 표준 라이브러리 (`http.server`), psycopg 3 (DB 연결) |
+| Database | PostgreSQL (Supabase). 로그인하지 않으면 브라우저 저장소(localStorage) |
+| Deployment | Render (무료 웹 서비스) |
 | 기타 | 안드로이드 앱: Java, WebView / 시험: Playwright, Chrome |
 
 ### 폴더

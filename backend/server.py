@@ -1,4 +1,4 @@
-# 강남 초록불 길찾기 서버 (파이썬 3.9 이상, 추가 설치 없음)
+# 강남 초록불 길찾기 서버 (파이썬 3.9 이상. 로그인을 켤 때만 requirements.txt 설치)
 # 실행: python backend/server.py  →  http://localhost:5173
 # 서울시 API는 서버만 부른다. 한 번 받은 신호와 열차 정보를 저장해 두고 접속한 모두에게 나눠 준다.
 import calendar, gzip, json, os, re, sys, threading, time, webbrowser
@@ -8,6 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, quote, urlencode, urlsplit
 from urllib.request import Request, urlopen
+import accounts                                          # 로그인과 계정별 즐겨찾기 (DATABASE_URL이 없으면 꺼져 있다)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB = os.path.join(os.path.dirname(HERE), 'frontend')    # 화면 파일이 있는 곳
@@ -313,11 +314,11 @@ class Web(BaseHTTPRequestHandler):
 
     timeout = 30
 
-    def out(self, code, body, kind='application/json; charset=utf-8', gz=False):
+    def out(self, code, body, kind='application/json; charset=utf-8', gz=False, extra=()):
         b = body if isinstance(body, bytes) else json.dumps(body, ensure_ascii=False).encode()
         if gz and 'gzip' not in (self.headers.get('Accept-Encoding') or ''): b, gz = gzip.decompress(b), False
         self.send_response(code)
-        for k, v in (('Content-Type', kind), ('Content-Length', len(b)), ('Cache-Control', 'no-store'), ('X-Content-Type-Options', 'nosniff'), ('Referrer-Policy', 'strict-origin-when-cross-origin'), *([('Content-Encoding', 'gzip')] if gz else [])): self.send_header(k, str(v))
+        for k, v in (('Content-Type', kind), ('Content-Length', len(b)), ('Cache-Control', 'no-store'), ('X-Content-Type-Options', 'nosniff'), ('Referrer-Policy', 'strict-origin-when-cross-origin'), *([('Content-Encoding', 'gzip')] if gz else []), *extra): self.send_header(k, str(v))
         self.end_headers()
         if self.command != 'HEAD': self.wfile.write(b)
 
@@ -333,11 +334,26 @@ class Web(BaseHTTPRequestHandler):
             if u.path == '/api/subway':
                 st = parse_qs(u.query).get('station', [''])[0]
                 return self.out(200, station(st)) if st in STATIONS else self.out(400, {'error': 'station'})
+            self.raw = b''
+            if self.command == 'GET' and accounts.handle(self, 'GET', u.path): return
             self.out(404, {'error': 'not found'})
         except (ConnectionError, TimeoutError): pass
         except Exception as e: print('오류:', repr(e), flush=True); self.out(500, {'error': 'server'})
 
     do_HEAD = do_GET
+
+    def change(self):
+        """POST, PATCH, DELETE: 계정 기능에서만 쓴다"""
+        try:
+            try: n = int(self.headers.get('Content-Length') or 0)
+            except ValueError: n = -1
+            if not 0 <= n <= accounts.BODY: self.close_connection = True; return self.out(413, {'error': 'size'})
+            self.raw = self.rfile.read(n); u = urlsplit(self.path)
+            if not accounts.handle(self, self.command, u.path): self.out(404, {'error': 'not found'})
+        except (ConnectionError, TimeoutError): pass
+        except Exception as e: print('오류:', type(e).__name__, flush=True); self.out(500, {'error': 'server'})
+
+    do_POST = do_PATCH = do_DELETE = change
 
 
 if __name__ == '__main__':
@@ -357,7 +373,7 @@ if __name__ == '__main__':
             try: q.connect(('10.255.255.255', 1)); ip = q.getsockname()[0]
             except OSError: ip = '(ipconfig의 IPv4 주소)'
         print(f'휴대폰 앱에 넣을 주소: {ip}:{PORT}   (휴대폰과 PC가 같은 와이파이여야 합니다)', flush=True)
-    print('신호등 인증키: ' + ('있음' if key else '없음 (저장된 주기로만 계산)') + ' / 지하철 인증키: ' + ('있음' if sub_key else '없음 (실시간 열차가 나오지 않음)'), flush=True)
+    print('신호등 인증키: ' + ('있음' if key else '없음 (저장된 주기로만 계산)') + ' / 지하철 인증키: ' + ('있음' if sub_key else '없음 (실시간 열차가 나오지 않음)') + ' / 로그인: ' + ('켜짐' if accounts.ON else '꺼짐'), flush=True)
     if HOST == '127.0.0.1' and not os.environ.get('NO_OPEN'): webbrowser.open(f'http://localhost:{PORT}')
     try: s.serve_forever()
     except KeyboardInterrupt: pass

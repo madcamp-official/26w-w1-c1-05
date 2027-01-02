@@ -712,7 +712,7 @@ section{flex:none;position:relative;z-index:2;display:flex;flex-direction:column
 .cap{display:flex;align-items:center;gap:4px;margin-bottom:4px;color:#245af2;font-size:13px;font-weight:700}.cap svg{width:16px;height:16px;flex:none}
 .col{flex-direction:column;gap:3px;font-size:12px}.col svg{width:24px;height:24px}
 .cta{width:100%;height:50px;margin:0;border-radius:16px;background:var(--blue);color:#fff;font-size:17px;font-weight:700;box-shadow:0 5px 12px #275cff26}
-.sug{display:flex;gap:8px;margin-top:12px}.sug button{flex:1;min-height:42px;background:var(--fill);color:#35476a;font-size:14px}.sug i{width:9px;height:9px;border-radius:50%;background:var(--blue)}
+.sug{display:flex;gap:8px;margin-top:12px}.sug button{flex:1;min-height:42px;background:var(--fill);color:#35476a;font-size:14px}.hot{margin-top:8px}.hot button,.hot span{display:block;flex:1 1 0;min-width:0;min-height:42px;padding:0 12px;border-radius:13px;font-size:14px;line-height:42px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hot button{background:var(--tint);color:var(--blue)}.hot span{border:1px dashed var(--line);font-size:12px;line-height:40px;color:var(--soft)}.sug i{width:9px;height:9px;border-radius:50%;background:var(--blue)}
 nav{display:flex;padding:4px;border-radius:15px;background:var(--fill)}nav button,nav label{flex:1;position:relative;display:grid;place-items:center;min-height:40px;border-radius:12px;color:#5b6880;font-size:14px;font-weight:650;text-align:center;line-height:1.25;cursor:pointer}
 nav button[aria-pressed=true],nav label:has(:checked){background:var(--blue);color:#fff;box-shadow:0 3px 7px #275cff30}nav input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}nav label:has(:focus-visible){outline:3px solid var(--blue);outline-offset:2px}
 .pace button{--cut:#fff9;color:#2b3a55;min-height:46px!important;letter-spacing:-.2px}.pace button[aria-pressed=true]{--cut:#fff;background:#ffffffa8;color:#142037;box-shadow:0 2px 8px #14203733,inset 0 0 0 1.5px #ffffffd9}.pace svg{width:32px;height:32px}.pace button:first-child svg{width:36px;height:36px}
@@ -743,7 +743,7 @@ h4{margin:20px 0 2px;font-size:14px;font-weight:700}
 #steps li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}#steps svg{width:22px;height:22px}#steps small{display:block}#steps li>span:last-child{font-weight:700}
 table{width:100%;border-collapse:collapse;font-size:15px}.ext{margin-top:6px}.ext th{padding:4px 0;font-size:13px;font-weight:500;color:var(--soft);text-align:right}.ext td{height:48px;border-top:1px solid var(--line);text-align:right}.ext th:first-child,.ext td:first-child{text-align:left}.ext td:last-child{font-weight:700}.ext td small{display:block;font-size:12px;font-weight:400}.ext tr.on td{background:var(--tint)}.ext td button{display:inline-flex;padding:0 6px;color:var(--blue)}.ext em{padding:3px 6px;border-radius:6px;background:var(--blue);color:#fff;font-size:12px;font-style:normal;font-weight:700;line-height:1}
 .wide{width:100%;min-height:48px;margin-top:10px;border-radius:14px;background:var(--fill)}
-dialog{width:min(85vw,330px);padding:24px;border:0;border-radius:23px;color:inherit}dialog::backdrop{background:#10203966}dialog h3{margin-bottom:8px;font-size:18px}dialog p{margin-bottom:14px;font-size:14px;color:var(--soft)}dialog button{width:100%;min-height:46px;margin-top:8px;background:#eff3fa}dialog .pri{background:var(--blue);color:#fff}dialog .bad{color:var(--stop)}dialog nav{margin-bottom:6px}dialog nav button{width:auto;min-height:40px;margin:0;background:none}dialog input[type=text]{width:100%;height:48px;padding:0 14px;border:1px solid transparent;border-radius:13px;background:var(--fill);font-size:16px}
+dialog{width:min(85vw,330px);padding:24px;border:0;border-radius:23px;color:inherit}dialog::backdrop{background:#10203966}dialog h3{margin-bottom:8px;font-size:18px}dialog p{margin-bottom:14px;font-size:14px;color:var(--soft)}dialog button{width:100%;min-height:46px;margin-top:8px;background:#eff3fa}dialog .pri{background:var(--blue);color:#fff}dialog .bad{color:var(--stop)}dialog nav{margin-bottom:6px}dialog nav button{width:auto;min-height:40px;margin:0;background:none}dialog input{margin-top:8px}#ler{margin:10px 0 0;color:var(--stop)}#ler:empty{display:none}dialog input{width:100%;height:48px;padding:0 14px;border:1px solid transparent;border-radius:13px;background:var(--fill);font-size:16px}
 #toast{pointer-events:none;position:absolute;z-index:9;left:50%;bottom:34%;transform:translateX(-50%);width:max-content;max-width:90%;padding:12px 17px;border-radius:12px;background:#17233bf2;color:#fff;font-size:13px;text-align:center}
 /* 지도 위 표시 */
 .go{color:var(--go)}.stop{color:var(--stop)}.flash{color:var(--wait)}
@@ -768,7 +768,7 @@ dialog{width:min(85vw,330px);padding:24px;border:0;border-radius:23px;color:inhe
   <div id="mid"><div id="map" role="application" aria-label="논현역, 신논현역, 강남역 주변 지도"></div>
     <div id="tools"><button type="button" id="demo"></button><button type="button" id="loc" aria-label="지도 위치 되돌리기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3"/></svg></button></div></div>
 
-  <section id="sheet"><button type="button" class="grab" aria-label="아래 창 높이 조절" aria-expanded="false"></button><div class="body"><div class="row"><div><div class="cap" id="hc"></div><h1>어디로 갈까요?</h1></div><button type="button" class="col gold" id="favs">즐겨찾기</button></div><div class="sug" id="sug"></div><div id="quick" hidden></div></div><div class="foot"><button type="button" class="cta" id="find">길찾기</button></div></section>
+  <section id="sheet"><button type="button" class="grab" aria-label="아래 창 높이 조절" aria-expanded="false"></button><div class="body"><div class="row"><div><div class="cap" id="hc"></div><h1>어디로 갈까요?</h1></div><button type="button" class="col" id="favs">메뉴</button></div><div class="sug" id="sug"></div><div class="sug hot" id="hot" hidden></div><div id="quick" hidden></div></div><div class="foot"><button type="button" class="cta" id="find">길찾기</button></div></section>
 
   <section id="set"><button type="button" class="grab" aria-label="아래 창 높이 조절" aria-expanded="false"></button><div class="body"><div id="stn" hidden><p class="lab">지하철</p><nav id="lns"></nav><nav id="rd" style="margin-top:6px"></nav></div>
     <p class="lab">이동 속도<small id="pv"></small></p><nav class="pace"></nav>
@@ -1169,7 +1169,7 @@ async function load(ids) {
 }
 
 /* ---------- 아이콘과 공통 조각 ---------- */
-const ICON = { back: 'M15 5l-7 7 7 7', close: 'M5 5l14 14M19 5L5 19', star: 'M12 2l3.2 6.5 7.2 1-5.2 5.1 1.2 7.1L12 18.4l-6.4 3.3 1.2-7.1-5.2-5.1 7.2-1Z', map: 'M12 22S4 14 4 9a8 8 0 1116 0q0 5-8 13ZM15 9a3 3 0 11-6 0 3 3 0 016 0', go: 'M3 10L21 3l-7 18-3-8Z', swap: 'M7 20V4L3 8m4-4 4 4m6-4v16l4-4m-4 4-4-4', edit: 'M4 16l13-13 4 4L8 20l-5 1Z', trash: 'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7', play: 'M6 4l13 8-13 8Z' };
+const ICON = { menu: 'M4 7h16M4 12h16M4 17h16', user: 'M12 12a4 4 0 100-8 4 4 0 000 8ZM4 21a8 8 0 0116 0', back: 'M15 5l-7 7 7 7', close: 'M5 5l14 14M19 5L5 19', star: 'M12 2l3.2 6.5 7.2 1-5.2 5.1 1.2 7.1L12 18.4l-6.4 3.3 1.2-7.1-5.2-5.1 7.2-1Z', map: 'M12 22S4 14 4 9a8 8 0 1116 0q0 5-8 13ZM15 9a3 3 0 11-6 0 3 3 0 016 0', go: 'M3 10L21 3l-7 18-3-8Z', swap: 'M7 20V4L3 8m4-4 4 4m6-4v16l4-4m-4 4-4-4', edit: 'M4 16l13-13 4 4L8 20l-5 1Z', trash: 'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7', play: 'M6 4l13 8-13 8Z' };
 const icon = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[n]}"/></svg>`;
 let toastT; function toast(t, ms = 2600) { clearTimeout(toastT); $('toast').textContent = t; $('toast').style.bottom = $('panel').hidden ? main.clientHeight - $('mid').offsetHeight + 92 + 'px' : ''; $('toast').hidden = false; toastT = setTimeout(() => { $('toast').hidden = true; }, ms); }
 const box = $('box');
@@ -1530,7 +1530,7 @@ function show(s, fit) {
   box.open && box.close(); $('panel').hidden = true; map.closePopup(); if (s !== 'trip') { navStop(); stopWalk(); } if (s === 'home') { S.own = false; } if (s === 'setup' && S.goal < nowMs()) S.own = false;
   $('toast').hidden = true; SCREEN = s; main.className = s; sheetReset(); arr = null; $('demo').disabled = s !== 'trip'; $('demo').className = ''; $('demo').textContent = ''; picks(); paceBtns();
   if (s === 'setup') { $('stn').hidden = !ride; if (ride) lnsShow(); }
-  map.invalidateSize({ pan: false }); tick(); if (fit) showTo(); if (s === 'trip') demoBtn(); window.Phone?.keepOn?.(s === 'trip'); poll();
+  map.invalidateSize({ pan: false }); tick(); if (fit) showTo(); if (s === 'trip') demoBtn(); if (s === 'home') hot(); window.Phone?.keepOn?.(s === 'trip'); poll();
 }
 function lnsShow() { $('lns').innerHTML = LINES.map((l, i) => l.st !== ride.l.st ? '' : `<button type="button" data-l="${i}" aria-pressed="${ride.i === i}" style="--c:${LC[l.ln]}"><span><i></i>${l.ln}</span></button>`).join(''); }
 $('lns').onclick = e => { const i = e.target.closest('[data-l]')?.dataset.l; if (i != null && ride?.i !== +i) { setRide(+i); lnsShow(); picks(); tick(); } };
@@ -1553,7 +1553,7 @@ const PICT = { '3.0': '<g fill="currentColor" stroke="none"><path d="M3.5 20.5C3
 function paceBtns() { const v = pick; document.querySelectorAll('.pace').forEach(n => { n.innerHTML = PACES.map(([k, t]) => `<button type="button" data-v="${k}" aria-pressed="${v === k}" aria-label="${t}" title="${t}">${PICT[k] ? `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PICT[k]}</svg>` : 'Auto'}</button>`).join(''); }); paceName(); HEAT.key = ''; }
 document.querySelectorAll('.pace').forEach(n => { n.onclick = e => { const v = e.target.closest('[data-v]')?.dataset.v; if (!v) return; setPace(v); store('gn-pace', v); paceBtns(); arr = null; tick(); if (SCREEN === 'trip') toast(v === 'auto' ? '걸으면서 잰 속도로 계산해요' : PACES.find(p => p[0] === v)[1], 1300); }; });
 $('gin').onchange = e => { const [h, m] = e.target.value.split(':').map(Number); if (!Number.isFinite(h)) return; const d = Math.floor((nowMs() + 324e5) / 864e5) * 864e5 - 324e5; let t = d + (h * 60 + m) * 60000; if (t < nowMs() - 6 * 36e5) t += 864e5; if (t < nowMs()) { toast('지금보다 늦은 시간을 골라 주세요'); S.own = false; return tick(); } S.goal = t; S.own = true; arr = null; tick(); };
-$('start').onclick = () => { if (g.snap(S.from.x, S.from.y).v === g.snap(S.to.x, S.to.y).v) return toast('출발지와 도착지가 같아요'); show('trip'); navStart(); tick(); };
+$('start').onclick = () => { if (g.snap(S.from.x, S.from.y).v === g.snap(S.to.x, S.to.y).v) return toast('출발지와 도착지가 같아요'); show('trip'); navStart(); tick(); usedF(); };
 $('det').onclick = () => sheetTo(SH.full ? 'mid' : 'max');
 $('info').onclick = () => { const o = dayOf(nowMs()); pop2('신호 정보', `${PN[o.t]} 시간표를 쓰고 있어요. ${mode === 'on' ? '길 위의 신호는 서울시 실시간 값과 맞춰 봐요.' : mode === 'key' ? '서버에 신호등 인증키가 없어 2026년 12월 기록으로 예측해요. 서버를 껐다 켜면 검은 창에서 키를 넣을 수 있어요.' : '지금은 실시간 신호 없이 2026년 12월 기록으로 예측해요.'} ✓ 초록은 초록불이 남은 초, ● 빨강은 초록불까지 남은 초예요. 건널 때는 꼭 실제 신호등을 보세요.`, [['확인', null, 'pri'], ...(window.Phone?.setServer ? [[Phone.getServer() ? 'PC 서버 주소 바꾸기' : 'PC 서버와 연결하기', () => { linkPC(); return false; }]] : [])]); };
 /* 휴대폰 앱에서만: 같은 와이파이의 PC에서 켠 서버(start_walk_phone.bat)에 연결해 실시간 신호와 열차를 받는다 */
@@ -1564,12 +1564,12 @@ function linkPC() {
 }
 /* 안드로이드 앱의 뒤로 가기: 닫을 것이 있으면 닫고 true */
 function goBack() { if (box.open) box.close(); else if (!$('panel').hidden) show('home'); else if (open || tapped && map.hasLayer(pop)) { map.closePopup(); tapped = null; } else if (SH.full) sheetTo('mid'); else if (SCREEN === 'trip') $('back').click(); else if (SCREEN === 'setup') show('home'); else return false; return true; }
-$('back').innerHTML = icon('back'); $('star').innerHTML = icon('star'); $('end').innerHTML = icon('close'); $('favs').insertAdjacentHTML('afterbegin', icon('star')); $('find').insertAdjacentHTML('afterbegin', icon('go'));
+$('back').innerHTML = icon('back'); $('star').innerHTML = icon('star'); $('end').innerHTML = icon('close'); $('favs').insertAdjacentHTML('afterbegin', icon('menu')); $('find').insertAdjacentHTML('afterbegin', icon('go'));
 $('back').onclick = () => SCREEN === 'trip' ? pop2('안내를 끝내고 돌아갈까요?', '', [['계속 안내', null, 'pri'], ['끝내고 돌아가기', () => show('setup')]]) : search2();
 $('end').onclick = () => SCREEN === 'trip' ? pop2('안내를 끝낼까요?', '', [['안내 끝내기', () => show('home'), 'pri'], ['취소']]) : show('home');
 $('loc').onclick = () => { const w = NAV.on && (NAV.raw || NAV.p); if (SCREEN === 'home') homeView(); else if (W.on) map.setView(place(W.me), 17.3); else if (w && !NAV.man) map.setView(toLL(w.x, w.y), 17.5); else see(); };
 $('sug').innerHTML = ['강남', '신논현', '논현'].map(s => `<button type="button" data-s="${s}"><i></i>${s}역</button>`).join(''); $('sug').onclick = e => { const s = e.target.closest('[data-s]')?.dataset.s; if (s) goStn(s, true); };
-$('find').onclick = () => search2(); $('favs').onclick = favorites;
+$('find').onclick = () => search2(); $('favs').onclick = menu; $('hot').onclick = e => { const i = e.target.closest('[data-h]')?.dataset.h; if (i != null) goF(top2()[i]); };
 
 /* ---------- 아래 창 높이 조절: 손잡이나 창을 위아래로 끌면 그 높이에 머문다. 끝까지 올리면 자세한 내용이 나온다 ---------- */
 const SH = { el: null, full: false, mid: 0, h: 0 };
@@ -1603,45 +1603,91 @@ function sheetTo(k) { sheetMid(); const el = SH.el; el.style.height = el.offsetH
   } }
 addEventListener('resize', () => { if (SH.el && SH.h) { const k = SH.full ? 'max' : SH.h < SH.mid - 8 ? 'min' : 'mid'; if (k === 'mid') { SH.h = 0; SH.el.style.height = ''; } else sheetSet(k === 'max' ? sheetMax() : sheetMin()); } });
 function quickList() {                             // 홈에서 창을 올리면: 즐겨찾기와 지하철역
-  const l = favs().slice(0, 5); qrows = [...l.map(f => () => openF(f)), ...LINES.map((_, i) => () => { stopWalk(); setRide(i); show('setup', true); })]; let n = 0; const it = (ic, a, b) => `<div class="item"><button type="button" data-q="${n++}"><span class="badge ${ic.includes('svg') ? 'gold' : ''}">${ic}</span><span>${esc(a)}<small>${esc(b)}</small></span></button></div>`;
-  $('quick').innerHTML = (l.length ? '<h4>즐겨찾기</h4>' + l.map(f => it(icon('star'), f.nm, f.fr + '에서 출발')).join('') : '') + '<h4>지하철역</h4>' + LINES.map(o => it(`<i style="--c:${LC[o.ln]}"></i>`, `${o.st}역 ${o.ln}`, '가장 빠른 출구로 안내')).join('');
+  const l = favs().slice(0, 5); qrows = [...l.map(f => () => goF(f)), ...LINES.map((_, i) => () => { stopWalk(); setRide(i); show('setup', true); })]; let n = 0; const it = (ic, a, b) => `<div class="item"><button type="button" data-q="${n++}"><span class="badge ${ic.includes('svg') ? 'gold' : ''}">${ic}</span><span>${esc(a)}<small>${esc(b)}</small></span></button></div>`;
+  $('quick').innerHTML = (l.length ? '<h4>즐겨찾기</h4>' + l.map(f => it(icon('star'), f.nm, about(f.to))).join('') : '') + '<h4>지하철역</h4>' + LINES.map(o => it(`<i style="--c:${LC[o.ln]}"></i>`, `${o.st}역 ${o.ln}`, '가장 빠른 출구로 안내')).join('');
 }
 let qrows = []; $('quick').onclick = e => { const i = e.target.closest('[data-q]')?.dataset.q; if (i != null) qrows[i](); };
 
 /* ---------- 장소 찾기 ---------- */
-let active = 'to', rows = [];
+let active = 'to', rows = [], want = false;
 const P2 = PLACES2.map(([nm, la, lo]) => ({ nm, x: px(lo), y: py(la), own: true }));
 function page(title, html) { $('panel').innerHTML = `<div class="bar"><button type="button" data-a="home" aria-label="뒤로 가기">${icon('back')}</button><h2>${title}</h2></div>` + html; $('panel').hidden = false; $('panel').scrollTop = 0; }
-function search2(k = 'to') {
-  active = k; page('길찾기', `<div class="fields"><button type="button" data-a="from" class="${k === 'from' ? 'sel' : ''}"><span>${esc(S.from.nm)}</span></button><button type="button" data-a="to" class="${k === 'to' ? 'sel' : ''}"><span>${ride ? `${ride.l.st}역 ${ride.l.ln}` : esc(S.to.nm)}</span></button><button type="button" class="swap" data-a="swap" aria-label="출발지와 도착지 바꾸기">${icon('swap')}</button></div><input type="search" id="q" aria-label="장소 검색" placeholder="${k === 'to' ? '도착지' : '출발지'} 검색 (예: 교보타워)"><div id="res"></div><button type="button" class="cta" data-a="next">다음</button>`); found(); $('q').oninput = found;
+function search2(k = 'to', w = false) {
+  active = k; want = w; page('길찾기', `<div class="fields"><button type="button" data-a="from" class="${k === 'from' ? 'sel' : ''}"><span>${esc(S.from.nm)}</span></button><button type="button" data-a="to" class="${k === 'to' ? 'sel' : ''}"><span>${ride ? `${ride.l.st}역 ${ride.l.ln}` : esc(S.to.nm)}</span></button><button type="button" class="swap" data-a="swap" aria-label="출발지와 도착지 바꾸기">${icon('swap')}</button></div><input type="search" id="q" aria-label="장소 검색" placeholder="${k === 'to' ? '도착지' : '출발지'} 검색 (예: 교보타워)"><div id="res"></div><button type="button" class="cta" data-a="next">다음</button>`); found(); $('q').oninput = found;
 }
 function found() {
   const q = $('q').value.trim().replace(/\s/g, '').toLowerCase(), hit = s => s.replace(/\s/g, '').toLowerCase().includes(q), out = []; rows = [];
   const add = (nm, sub, ic, f) => { rows.push(f); return `<div class="item"><button type="button" data-r="${rows.length - 1}"><span class="badge">${ic}</span><span>${esc(nm)}<small>${esc(sub)}</small></span></button></div>`; }, put = (h, l) => { if (l.length) out.push(`<h4>${h}</h4>` + l.join('')); };
-  const pickP = p => () => { set(active, p); if (active === 'to') show('setup', true); else search2('to'); };
+  const pickP = p => () => { set(active, p); if (active === 'to' || want) show('setup', true); else search2('to'); };
   if (active === 'to') put('지하철역', LINES.map((l, i) => hit(`${l.st}역 ${l.ln}`) ? add(`${l.st}역 ${l.ln}`, '가장 빠른 출구로 안내', `<i style="--c:${LC[l.ln]}"></i>`, () => { setRide(i); show('setup', true); }) : '').filter(Boolean));
   else if (!q) put('내 위치', [add('현재 위치', 'GPS로 찾기', icon('go'), here)]);
   put('신호 교차로', PLACES.filter(p => hit(p.nm)).map(p => add(p.nm, '강남대로 주변', icon('map'), pickP(p))));
   if (q) put('건물', P2.filter(p => hit(p.nm) && g?.snap(p.x, p.y).d <= 80).slice(0, 20).map(p => add(p.nm, '지도에 이름이 있는 건물', icon('map'), pickP(p))));
   $('res').innerHTML = out.join('') || '<p class="note" style="padding:24px 0">이 구역에서 찾지 못했어요. 지도를 직접 눌러 고를 수도 있어요.</p>';
 }
-function here() { if (!navigator.geolocation || !isSecureContext) return toast('이 화면에서는 위치를 쓸 수 없어요'); toast('위치를 찾는 중이에요'); navigator.geolocation.getCurrentPosition(p => { const { latitude: la, longitude: lo } = p.coords; if (!inZone(la, lo)) return toast('지금 위치가 이 지도 밖이에요'); set('from', { nm: '내 위치', x: px(lo), y: py(la), own: true }); search2('to'); }, () => toast('위치를 찾지 못했어요'), { enableHighAccuracy: true, timeout: 12000 }); }
+function here() { if (!navigator.geolocation || !isSecureContext) return toast('이 화면에서는 위치를 쓸 수 없어요'); toast('위치를 찾는 중이에요'); navigator.geolocation.getCurrentPosition(p => { const { latitude: la, longitude: lo } = p.coords; if (!inZone(la, lo)) return toast('지금 위치가 이 지도 밖이에요'); set('from', { nm: '내 위치', x: px(lo), y: py(la), own: true }); if (want) show('setup', true); else search2('to'); }, () => toast('위치를 찾지 못했어요'), { enableHighAccuracy: true, timeout: 12000 }); }
 $('panel').onclick = e => {
   const b = e.target.closest('button'); if (!b) return; const { a, r, f } = b.dataset; if (r != null) return rows[r]();
   if (a === 'home') show('home'); else if (a === 'from' || a === 'to') search2(a); else if (a === 'next') show('setup', true);
   else if (a === 'swap') { const t = ride ? { ...S.to, ride: false, nm: S.to.nm } : S.to; dropRide(); [S.from, S.to] = [t, S.from]; best = null; picks(); search2(active); }
-  else if (a === 'del') { const l = favs(), [o] = l.splice(f, 1); store('gn-fav', JSON.stringify(l)); favorites(); toast(`${o.nm}을(를) 지웠어요`); }
-  else if (a === 'name') rename(+f);
+  else if (a === 'del') delF(+f); else if (a === 'name') rename(+f); else if (a === 'login') loginBox(); else if (a === 'acc') myBox(); else if (a === 'info') $('info').onclick();
 };
-/* ---------- 즐겨찾기: 이 브라우저에만 저장한다 ---------- */
-const favs = () => { try { return JSON.parse(store('gn-fav')) || []; } catch { return []; } };
-const code = k => k === 'to' && ride ? { l: ride.i, k: ride.k } : PLACES.includes(S[k]) ? { p: PLACES.indexOf(S[k]) } : { nm: S[k].nm, x: Math.round(S[k].x), y: Math.round(S[k].y) };
-const sameF = (a, b) => JSON.stringify([a.a, a.b]) === JSON.stringify([b.a, b.b]), cur = () => ({ a: code('from'), b: code('to') });
-function mark() { $('star').setAttribute('aria-pressed', favs().some(f => sameF(f, cur()))); }
-$('star').onclick = () => { const l = favs(), c = cur(), i = l.findIndex(f => sameF(f, c)); if (i >= 0) { l.splice(i, 1); toast('즐겨찾기에서 뺐어요'); } else { l.unshift({ ...c, nm: ride ? `${ride.l.st}역 ${ride.l.ln}` : S.to.nm, fr: S.from.nm }); toast('즐겨찾기에 넣었어요'); } store('gn-fav', JSON.stringify(l.slice(0, 30))); mark(); };
-function openF(f) { const d = o => o.p != null ? PLACES[o.p] : { nm: o.nm, x: o.x, y: o.y, own: true }; dropRide(); S.from = d(f.a); if (f.b.l != null) setRide(f.b.l, f.b.k); else S.to = d(f.b); best = null; show('setup', true); }
-function favorites() { const l = favs(); rows = l.map(f => () => openF(f)); page('즐겨찾기', l.length ? l.map((f, i) => `<div class="item"><button type="button" data-r="${i}"><span class="badge gold">${icon('star')}</span><span>${esc(f.nm)}<small>${esc(f.fr)}에서 출발</small></span></button><button type="button" data-a="name" data-f="${i}" aria-label="이름 고치기">${icon('edit')}</button><button type="button" data-a="del" data-f="${i}" aria-label="지우기">${icon('trash')}</button></div>`).join('') : `<div class="empty"><span class="badge gold">${icon('star')}</span><h2>저장한 경로가 없어요</h2><p>길을 찾은 뒤 위의 별을 누르면<br>여기에 모여요.</p></div>`); }
-function rename(i) { const l = favs(); pop2('이름 고치기', '', [['저장', () => { const v = $('fn').value.trim(); if (!v) return false; l[i].nm = v; store('gn-fav', JSON.stringify(l)); favorites(); }, 'pri'], ['취소']], `<input type="text" id="fn" maxlength="30" aria-label="경로 이름" value="${esc(l[i].nm)}">`); }
+/* ---------- 즐겨찾기: 목적지만 저장한다. 로그인하면 계정(서버의 DB)에, 아니면 이 브라우저에 둔다 ---------- */
+const USR = { on: false, test: false, me: null, list: [], busy: false };     // on: 서버에 계정 기능이 켜져 있는지, me: 로그인한 계정
+const spot = p => ({ nm: p.nm, x: Math.round(p.x), y: Math.round(p.y) }), dest = () => ride ? { st: ride.l.st, ln: ride.l.ln, k: ride.k } : spot(S.to);
+const keyF = t => t.st ? [t.st, t.ln, t.k].join('|') : [t.nm, t.x, t.y].join('|'), sameF = (a, b) => keyF(a.to) === keyF(b.to);
+const lineOf = t => LINES.findIndex(l => l.st === t.st && l.ln === t.ln), about = t => t.st ? LINES[lineOf(t)]?.dirs[t.k]?.[0] || '지하철역' : '강남대로 주변';
+const oldF = f => { const b = f.b; if (!b) return null; if (b.l != null) { const l = LINES[b.l]; return l && { st: l.st, ln: l.ln, k: b.k || 0 }; } return b.p != null ? PLACES[b.p] && spot(PLACES[b.p]) : spot(b); };   // 예전에는 출발지와 도착지를 함께 저장했다. 도착지만 꺼낸다
+const localF = () => { try { const seen = new Set; return (JSON.parse(store('gn-fav')) || []).map(f => f.to ? f : { nm: f.nm, to: oldF(f) }).filter(f => f.to && !seen.has(keyF(f.to)) && seen.add(keyF(f.to))); } catch { return []; } };
+const keepF = l => store('gn-fav', JSON.stringify(l.slice(0, 30))), favs = () => USR.me ? USR.list : localF();
+const WHY = { full: '즐겨찾기는 30개까지 저장할 수 있어요', id: '아이디는 한글, 영어, 숫자로 2~20자까지 쓸 수 있어요', pw: '비밀번호는 8자 이상으로 정해 주세요', taken: '이미 쓰고 있는 아이디예요', wrong: '아이디 또는 비밀번호가 맞지 않아요', wait: '너무 많이 시도했어요. 5분 뒤에 다시 해 주세요', login: '로그인이 풀렸어요. 다시 로그인해 주세요' };
+async function ask(method, path, body, say = t => toast(t, 3500)) {          // 계정 서버에 보내고, 되면 답을, 안 되면 이유를 알린 뒤 null을 준다
+  if (USR.busy) return null; USR.busy = true;
+  try {
+    const r = await fetch(API + path, { method, cache: 'no-store', ...(body && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) }), d = await r.json().catch(() => ({}));
+    if (r.ok) { if (d.items) { USR.me = d.me; USR.list = d.items; } return d; }
+    if (d.error === 'login') { USR.me = null; USR.list = []; hot(); } say(WHY[d.error] || '지금은 안 돼요. 잠시 뒤 다시 해 주세요');
+  } catch { say('서버와 연결하지 못했어요'); } finally { USR.busy = false; }
+  return null;
+}
+/* 홈 바로가기: 로그인하면 안내를 많이 시작한 즐겨찾기 두 곳 */
+const top2 = () => [...USR.list].sort((a, b) => b.uses - a.uses || b.last - a.last || b.id - a.id).slice(0, 2);
+function hot() { const l = top2(); $('hot').hidden = !USR.me; if (USR.me) $('hot').innerHTML = [0, 1].map(i => l[i] ? `<button type="button" data-h="${i}">${esc(l[i].nm)}</button>` : '<span>별을 누르면 여기에</span>').join(''); }
+function mark() { const c = { to: dest() }; $('star').setAttribute('aria-pressed', favs().some(f => sameF(f, c))); }
+$('star').onclick = async () => {
+  const o = { nm: ride ? `${ride.l.st}역 ${ride.l.ln}` : S.to.nm, to: dest() }, l = favs(), i = l.findIndex(f => sameF(f, o));
+  if (USR.me) { if (!await (i >= 0 ? ask('DELETE', 'favorites/' + l[i].id) : ask('POST', 'favorites', o))) return mark(); } else { if (i >= 0) l.splice(i, 1); else l.unshift(o); keepF(l); }
+  mark(); toast(i >= 0 ? '즐겨찾기에서 뺐어요' : '목적지를 즐겨찾기에 넣었어요');
+};
+function usedF() { const c = { to: dest() }, f = USR.me && USR.list.find(f => sameF(f, c)); if (f) ask('POST', `favorites/${f.id}/use`, null, () => {}); }   // 안내를 시작한 횟수를 센다
+function goF(f) {                                  // 목적지를 넣고, 출발지는 지금 위치로 한다. 위치를 모르면 직접 고른다
+  const t = f.to, i = t.st ? lineOf(t) : 0; if (i < 0) return toast('이제 없는 목적지예요'); if (t.st) setRide(i, t.k); else set('to', PLACES.find(p => p.nm === t.nm) || { ...t, own: true });
+  best = null; search2('from', true); if (!navigator.geolocation || !isSecureContext) return toast('출발지를 골라 주세요'); toast('현재 위치를 찾는 중이에요', 8000);
+  const ok = () => want && !$('panel').hidden; navigator.geolocation.getCurrentPosition(p => { if (!ok()) return; const { latitude: la, longitude: lo } = p.coords; if (!inZone(la, lo)) return toast('지금 위치가 이 지도 밖이에요. 출발지를 골라 주세요', 3500); set('from', { nm: '내 위치', x: px(lo), y: py(la), own: true }); show('setup', true); }, () => ok() && toast('출발지를 골라 주세요'), { enableHighAccuracy: true, timeout: 8000, maximumAge: 15000 });
+}
+async function delF(i) { const l = favs(), o = l[i]; if (USR.me) { if (!await ask('DELETE', 'favorites/' + o.id)) return; } else { l.splice(i, 1); keepF(l); } menu(); toast(`${o.nm}을(를) 지웠어요`); }
+function rename(i) { const l = favs(); pop2('이름 고치기', '', [['저장', () => { const v = $('fn').value.trim(); if (!v) return false; if (USR.me) ask('PATCH', 'favorites/' + l[i].id, { nm: v }).then(d => d && menu()); else { l[i].nm = v; keepF(l); menu(); } }, 'pri'], ['취소']], `<input type="text" id="fn" maxlength="30" aria-label="즐겨찾기 이름" value="${esc(l[i].nm)}">`); }
+/* ---------- 메뉴: 계정, 즐겨찾기, 신호 정보 ---------- */
+function menu() {
+  const l = favs(), row = (a, ic, t, u) => `<div class="item"><button type="button" data-a="${a}"><span class="badge">${icon(ic)}</span><span>${esc(t)}<small>${esc(u)}</small></span></button></div>`; rows = l.map(f => () => goF(f));
+  page('메뉴', (USR.me ? row('acc', 'user', USR.me.id, '내 계정') : USR.on ? row('login', 'user', '로그인', '즐겨찾기를 다른 기기에서도 볼 수 있어요') : '') + '<h4>즐겨찾기</h4>' + (l.length ? l.map((f, i) => `<div class="item"><button type="button" data-r="${i}"><span class="badge gold">${icon('star')}</span><span>${esc(f.nm)}<small>${esc(about(f.to))}</small></span></button><button type="button" data-a="name" data-f="${i}" aria-label="이름 고치기">${icon('edit')}</button><button type="button" data-a="del" data-f="${i}" aria-label="지우기">${icon('trash')}</button></div>`).join('') : '<p class="note" style="padding:14px 0 18px">저장한 목적지가 없어요. 길을 찾은 뒤 위의 별을 누르면 여기에 모여요.</p>') + '<h4>안내</h4>' + row('info', 'map', '신호 정보', '지금 쓰는 신호 자료'));
+}
+function loginBox(join) {
+  const go = async () => {
+    const id = $('lid').value.trim(), pw = $('lpw').value, say = t => { const e = $('ler'); if (e) e.textContent = t; else toast(t, 3500); }; if (!id || !pw) return say('아이디와 비밀번호를 넣어 주세요');
+    say('확인하는 중이에요'); const d = await ask('POST', join ? 'signup' : 'login', { id, pw }, say); if (!d) return; box.close(); menu(); hot(); toast(join ? '가입했어요' : '로그인했어요'); const n = localF().length;
+    if (n) pop2('즐겨찾기를 옮길까요?', `이 브라우저에 저장된 ${n}개를 ${USR.me.id} 계정으로 옮겨요.`, [['옮기기', () => { moveF(); }, 'pri'], ['나중에']]);
+  };
+  pop2(join ? '가입하기' : '로그인', join ? '아이디와 저장한 목적지를 서버에 보관해요. 비밀번호는 알아볼 수 없게 바꿔 저장해서, 잊으면 찾을 수 없어요. 다른 곳에서 쓰는 비밀번호는 쓰지 마세요.' : USR.test ? '테스트 계정은 user / 1234 예요. 여럿이 함께 쓰니 개인 정보는 저장하지 마세요.' : '', [[join ? '가입하기' : '로그인', () => { go(); return false; }, 'pri'], [join ? '로그인하기' : '처음이면 가입하기', () => { setTimeout(() => loginBox(!join), 0); }], ['닫기']],
+    `<input type="text" id="lid" maxlength="20" autocomplete="username" autocapitalize="off" spellcheck="false" aria-label="아이디" placeholder="아이디"><input type="password" id="lpw" maxlength="100" autocomplete="${join ? 'new' : 'current'}-password" aria-label="비밀번호" placeholder="비밀번호${join ? ' (8자 이상)' : ''}"><p id="ler" role="alert"></p>`);
+  for (const k of ['lid', 'lpw']) $(k).onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); go(); } };
+}
+function myBox() {
+  const n = localF().length; pop2(USR.me.id, USR.me.test ? '여럿이 함께 쓰는 테스트 계정이에요.' : '', [...(n ? [[`이 브라우저의 즐겨찾기 ${n}개 옮기기`, () => { moveF(); }]] : []), ['로그아웃', () => { leave('POST', 'logout', '로그아웃했어요'); }], ...(USR.me.test ? [] : [['계정 삭제', () => { setTimeout(() => pop2('계정을 삭제할까요?', '계정에 저장한 즐겨찾기도 모두 지워지고, 되돌릴 수 없어요.', [['삭제', () => { leave('DELETE', 'me', '계정을 삭제했어요'); }, 'bad'], ['취소', null, 'pri']]), 0); }, 'bad']]), ['닫기', null, 'pri']]);
+}
+async function leave(m, path, t) { if (!await ask(m, path)) return; USR.me = null; USR.list = []; menu(); hot(); toast(t); }
+async function moveF() { const l = localF(), d = await ask('POST', 'favorites/import', { items: l.slice(0, 30).map(f => ({ nm: f.nm.slice(0, 40), to: f.to })) }); if (!d) return; const left = l.filter(f => !d.items.some(o => sameF(o, f))); keepF(left); menu(); hot(); toast(left.length ? `자리가 모자라 ${left.length}개는 이 브라우저에 남겼어요` : '즐겨찾기를 계정으로 옮겼어요', 3500); }
+async function whoami() { if (window.Phone) return; try { const d = await (await fetch(API + 'me', { cache: 'no-store' })).json(); if (d.on !== true) return; USR.on = true; USR.test = d.test; USR.me = d.me; USR.list = d.items || []; } catch {} hot(); if (SCREEN !== 'home') mark(); }   // 시작할 때 로그인했는지 확인한다. 휴대폰 앱은 기기에만 저장한다
 
 /* ---------- 길 안내 ---------- */
 const penX = e => { if (!e.x || e.go) return 0; if (!e.x.sig) return .5; const s = sigOf(e.x)?.s; return !s ? 1.5 : s === 'stop' ? 4 : .7; };
@@ -1911,7 +1957,7 @@ function sealEnds(g) {
     old.set(key, o); return o; };
   return g;
 }
-g = sealEnds(buildGraph(unpack(OSM))); far(); show('home'); homeView(); connect();
+g = sealEnds(buildGraph(unpack(OSM))); far(); show('home'); homeView(); connect(); whoami();
 setInterval(() => { if (!W.on && (!document.hidden || NAV.on)) { tick(); poll(); } }, 1000);
 new ResizeObserver(() => map.invalidateSize({ pan: false })).observe($('mid'));
 </script>
