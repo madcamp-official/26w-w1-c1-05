@@ -162,7 +162,6 @@
 ```bash
 git clone https://github.com/madcamp-official/26w-w1-c1-05.git
 cd 26w-w1-c1-05
-git switch develop
 python backend/server.py
 ```
 
@@ -191,24 +190,14 @@ python backend/server.py
 
 ### 폴더
 
-| 폴더 | 내용 | 작업 브랜치 |
-|---|---|---|
-| `backend/` | 서울시 API를 부르는 서버 | `backend` |
-| `frontend/` | 화면과 계산. `index.html` 하나에 모두 있다 | `frontend` |
-| `android/` | 휴대폰 앱 | `frontend` |
-| `data/` | 신호 주기, 지도 자료와 합치는 스크립트 | `data` |
-| `verify/` | 정확도 시험과 걷는 속도 최적화 | `data` |
-| `docs/` | 문서 | 아무 데서나 |
-
-### 브랜치
-
-| 브랜치 | 쓰임 |
+| 폴더 | 내용 |
 |---|---|
-| `main` | 제출하고 발표하는 완성본 |
-| `develop` | 합친 최신본. 여기서 받으면 바로 실행된다 |
-| `backend`, `frontend`, `data` | 각자 작업하는 곳. `develop`에서 갈라져 나온다 |
-
-작업 순서: 내 브랜치에서 고친다 → `develop`으로 풀 리퀘스트(Pull Request)를 보낸다 → 팀원이 보고 합친다 → 발표 전에 `develop`을 `main`에 합친다.
+| `backend/` | 서울시 API를 부르는 서버 |
+| `frontend/` | 화면과 계산. `index.html` 하나에 모두 있다 |
+| `android/` | 휴대폰 앱 |
+| `data/` | 신호 주기, 지도 자료와 합치는 스크립트 |
+| `verify/` | 정확도 시험과 걷는 속도 최적화 |
+| `docs/` | 문서 |
 
 ### 출처
 
