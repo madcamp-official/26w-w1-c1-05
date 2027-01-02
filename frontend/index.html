@@ -1,0 +1,1919 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>강남 초록불 길찾기</title>
+<meta name="description" content="논현역, 신논현역, 강남역 주변을 걷는 사람을 위한 길찾기 화면. 지도 위에 보행신호의 남은 초를 보여 주고, 신호 대기까지 계산한 길과 정시 도착 확률을 알려 준다. 흰 카드와 파란 경로를 쓴 휴대폰 앱 모양이며, 모의 이동으로 걸어 볼 수 있다.">
+<meta name="theme-color" content="#275cff">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<style>/* required styles */
+
+.leaflet-pane,
+.leaflet-tile,
+.leaflet-marker-icon,
+.leaflet-marker-shadow,
+.leaflet-tile-container,
+.leaflet-pane > svg,
+.leaflet-pane > canvas,
+.leaflet-zoom-box,
+.leaflet-image-layer,
+.leaflet-layer {
+	position: absolute;
+	left: 0;
+	top: 0;
+	}
+.leaflet-container {
+	overflow: hidden;
+	}
+.leaflet-tile,
+.leaflet-marker-icon,
+.leaflet-marker-shadow {
+	-webkit-user-select: none;
+	   -moz-user-select: none;
+	        user-select: none;
+	  -webkit-user-drag: none;
+	}
+/* Prevents IE11 from highlighting tiles in blue */
+.leaflet-tile::selection {
+	background: transparent;
+}
+/* Safari renders non-retina tile on retina better with this, but Chrome is worse */
+.leaflet-safari .leaflet-tile {
+	image-rendering: -webkit-optimize-contrast;
+	}
+/* hack that prevents hw layers "stretching" when loading new tiles */
+.leaflet-safari .leaflet-tile-container {
+	width: 1600px;
+	height: 1600px;
+	-webkit-transform-origin: 0 0;
+	}
+.leaflet-marker-icon,
+.leaflet-marker-shadow {
+	display: block;
+	}
+/* .leaflet-container svg: reset svg max-width decleration shipped in Joomla! (joomla.org) 3.x */
+/* .leaflet-container img: map is broken in FF if you have max-width: 100% on tiles */
+.leaflet-container .leaflet-overlay-pane svg {
+	max-width: none !important;
+	max-height: none !important;
+	}
+.leaflet-container .leaflet-marker-pane img,
+.leaflet-container .leaflet-shadow-pane img,
+.leaflet-container .leaflet-tile-pane img,
+.leaflet-container img.leaflet-image-layer,
+.leaflet-container .leaflet-tile {
+	max-width: none !important;
+	max-height: none !important;
+	width: auto;
+	padding: 0;
+	}
+
+.leaflet-container img.leaflet-tile {
+	/* See: https://bugs.chromium.org/p/chromium/issues/detail?id=600120 */
+	mix-blend-mode: plus-lighter;
+}
+
+.leaflet-container.leaflet-touch-zoom {
+	-ms-touch-action: pan-x pan-y;
+	touch-action: pan-x pan-y;
+	}
+.leaflet-container.leaflet-touch-drag {
+	-ms-touch-action: pinch-zoom;
+	/* Fallback for FF which doesn't support pinch-zoom */
+	touch-action: none;
+	touch-action: pinch-zoom;
+}
+.leaflet-container.leaflet-touch-drag.leaflet-touch-zoom {
+	-ms-touch-action: none;
+	touch-action: none;
+}
+.leaflet-container {
+	-webkit-tap-highlight-color: transparent;
+}
+.leaflet-container a {
+	-webkit-tap-highlight-color: rgba(51, 181, 229, 0.4);
+}
+.leaflet-tile {
+	filter: inherit;
+	visibility: hidden;
+	}
+.leaflet-tile-loaded {
+	visibility: inherit;
+	}
+.leaflet-zoom-box {
+	width: 0;
+	height: 0;
+	-moz-box-sizing: border-box;
+	     box-sizing: border-box;
+	z-index: 800;
+	}
+/* workaround for https://bugzilla.mozilla.org/show_bug.cgi?id=888319 */
+.leaflet-overlay-pane svg {
+	-moz-user-select: none;
+	}
+
+.leaflet-pane         { z-index: 400; }
+
+.leaflet-tile-pane    { z-index: 200; }
+.leaflet-overlay-pane { z-index: 400; }
+.leaflet-shadow-pane  { z-index: 500; }
+.leaflet-marker-pane  { z-index: 600; }
+.leaflet-tooltip-pane   { z-index: 650; }
+.leaflet-popup-pane   { z-index: 700; }
+
+.leaflet-map-pane canvas { z-index: 100; }
+.leaflet-map-pane svg    { z-index: 200; }
+
+.leaflet-vml-shape {
+	width: 1px;
+	height: 1px;
+	}
+.lvml {
+	behavior: url(#default#VML);
+	display: inline-block;
+	position: absolute;
+	}
+
+
+/* control positioning */
+
+.leaflet-control {
+	position: relative;
+	z-index: 800;
+	pointer-events: visiblePainted; /* IE 9-10 doesn't have auto */
+	pointer-events: auto;
+	}
+.leaflet-top,
+.leaflet-bottom {
+	position: absolute;
+	z-index: 1000;
+	pointer-events: none;
+	}
+.leaflet-top {
+	top: 0;
+	}
+.leaflet-right {
+	right: 0;
+	}
+.leaflet-bottom {
+	bottom: 0;
+	}
+.leaflet-left {
+	left: 0;
+	}
+.leaflet-control {
+	float: left;
+	clear: both;
+	}
+.leaflet-right .leaflet-control {
+	float: right;
+	}
+.leaflet-top .leaflet-control {
+	margin-top: 10px;
+	}
+.leaflet-bottom .leaflet-control {
+	margin-bottom: 10px;
+	}
+.leaflet-left .leaflet-control {
+	margin-left: 10px;
+	}
+.leaflet-right .leaflet-control {
+	margin-right: 10px;
+	}
+
+
+/* zoom and fade animations */
+
+.leaflet-fade-anim .leaflet-popup {
+	opacity: 0;
+	-webkit-transition: opacity 0.2s linear;
+	   -moz-transition: opacity 0.2s linear;
+	        transition: opacity 0.2s linear;
+	}
+.leaflet-fade-anim .leaflet-map-pane .leaflet-popup {
+	opacity: 1;
+	}
+.leaflet-zoom-animated {
+	-webkit-transform-origin: 0 0;
+	    -ms-transform-origin: 0 0;
+	        transform-origin: 0 0;
+	}
+svg.leaflet-zoom-animated {
+	will-change: transform;
+}
+
+.leaflet-zoom-anim .leaflet-zoom-animated {
+	-webkit-transition: -webkit-transform 0.25s cubic-bezier(0,0,0.25,1);
+	   -moz-transition:    -moz-transform 0.25s cubic-bezier(0,0,0.25,1);
+	        transition:         transform 0.25s cubic-bezier(0,0,0.25,1);
+	}
+.leaflet-zoom-anim .leaflet-tile,
+.leaflet-pan-anim .leaflet-tile {
+	-webkit-transition: none;
+	   -moz-transition: none;
+	        transition: none;
+	}
+
+.leaflet-zoom-anim .leaflet-zoom-hide {
+	visibility: hidden;
+	}
+
+
+/* cursors */
+
+.leaflet-interactive {
+	cursor: pointer;
+	}
+.leaflet-grab {
+	cursor: -webkit-grab;
+	cursor:    -moz-grab;
+	cursor:         grab;
+	}
+.leaflet-crosshair,
+.leaflet-crosshair .leaflet-interactive {
+	cursor: crosshair;
+	}
+.leaflet-popup-pane,
+.leaflet-control {
+	cursor: auto;
+	}
+.leaflet-dragging .leaflet-grab,
+.leaflet-dragging .leaflet-grab .leaflet-interactive,
+.leaflet-dragging .leaflet-marker-draggable {
+	cursor: move;
+	cursor: -webkit-grabbing;
+	cursor:    -moz-grabbing;
+	cursor:         grabbing;
+	}
+
+/* marker & overlays interactivity */
+.leaflet-marker-icon,
+.leaflet-marker-shadow,
+.leaflet-image-layer,
+.leaflet-pane > svg path,
+.leaflet-tile-container {
+	pointer-events: none;
+	}
+
+.leaflet-marker-icon.leaflet-interactive,
+.leaflet-image-layer.leaflet-interactive,
+.leaflet-pane > svg path.leaflet-interactive,
+svg.leaflet-image-layer.leaflet-interactive path {
+	pointer-events: visiblePainted; /* IE 9-10 doesn't have auto */
+	pointer-events: auto;
+	}
+
+/* visual tweaks */
+
+.leaflet-container {
+	background: #ddd;
+	outline-offset: 1px;
+	}
+.leaflet-container a {
+	color: #0078A8;
+	}
+.leaflet-zoom-box {
+	border: 2px dotted #38f;
+	background: rgba(255,255,255,0.5);
+	}
+
+
+/* general typography */
+.leaflet-container {
+	font-family: "Helvetica Neue", Arial, Helvetica, sans-serif;
+	font-size: 12px;
+	font-size: 0.75rem;
+	line-height: 1.5;
+	}
+
+
+/* general toolbar styles */
+
+.leaflet-bar {
+	box-shadow: 0 1px 5px rgba(0,0,0,0.65);
+	border-radius: 4px;
+	}
+.leaflet-bar a {
+	background-color: #fff;
+	border-bottom: 1px solid #ccc;
+	width: 26px;
+	height: 26px;
+	line-height: 26px;
+	display: block;
+	text-align: center;
+	text-decoration: none;
+	color: black;
+	}
+.leaflet-bar a,
+.leaflet-control-layers-toggle {
+	background-position: 50% 50%;
+	background-repeat: no-repeat;
+	display: block;
+	}
+.leaflet-bar a:hover,
+.leaflet-bar a:focus {
+	background-color: #f4f4f4;
+	}
+.leaflet-bar a:first-child {
+	border-top-left-radius: 4px;
+	border-top-right-radius: 4px;
+	}
+.leaflet-bar a:last-child {
+	border-bottom-left-radius: 4px;
+	border-bottom-right-radius: 4px;
+	border-bottom: none;
+	}
+.leaflet-bar a.leaflet-disabled {
+	cursor: default;
+	background-color: #f4f4f4;
+	color: #bbb;
+	}
+
+.leaflet-touch .leaflet-bar a {
+	width: 30px;
+	height: 30px;
+	line-height: 30px;
+	}
+.leaflet-touch .leaflet-bar a:first-child {
+	border-top-left-radius: 2px;
+	border-top-right-radius: 2px;
+	}
+.leaflet-touch .leaflet-bar a:last-child {
+	border-bottom-left-radius: 2px;
+	border-bottom-right-radius: 2px;
+	}
+
+/* zoom control */
+
+.leaflet-control-zoom-in,
+.leaflet-control-zoom-out {
+	font: bold 18px 'Lucida Console', Monaco, monospace;
+	text-indent: 1px;
+	}
+
+.leaflet-touch .leaflet-control-zoom-in, .leaflet-touch .leaflet-control-zoom-out  {
+	font-size: 22px;
+	}
+
+
+/* layers control */
+
+.leaflet-control-layers {
+	box-shadow: 0 1px 5px rgba(0,0,0,0.4);
+	background: #fff;
+	border-radius: 5px;
+	}
+.leaflet-control-layers-toggle {
+	background-image: url(images/layers.png);
+	width: 36px;
+	height: 36px;
+	}
+.leaflet-retina .leaflet-control-layers-toggle {
+	background-image: url(images/layers-2x.png);
+	background-size: 26px 26px;
+	}
+.leaflet-touch .leaflet-control-layers-toggle {
+	width: 44px;
+	height: 44px;
+	}
+.leaflet-control-layers .leaflet-control-layers-list,
+.leaflet-control-layers-expanded .leaflet-control-layers-toggle {
+	display: none;
+	}
+.leaflet-control-layers-expanded .leaflet-control-layers-list {
+	display: block;
+	position: relative;
+	}
+.leaflet-control-layers-expanded {
+	padding: 6px 10px 6px 6px;
+	color: #333;
+	background: #fff;
+	}
+.leaflet-control-layers-scrollbar {
+	overflow-y: scroll;
+	overflow-x: hidden;
+	padding-right: 5px;
+	}
+.leaflet-control-layers-selector {
+	margin-top: 2px;
+	position: relative;
+	top: 1px;
+	}
+.leaflet-control-layers label {
+	display: block;
+	font-size: 13px;
+	font-size: 1.08333em;
+	}
+.leaflet-control-layers-separator {
+	height: 0;
+	border-top: 1px solid #ddd;
+	margin: 5px -10px 5px -6px;
+	}
+
+/* Default icon URLs */
+.leaflet-default-icon-path { /* used only in path-guessing heuristic, see L.Icon.Default */
+	background-image: url(images/marker-icon.png);
+	}
+
+
+/* attribution and scale controls */
+
+.leaflet-container .leaflet-control-attribution {
+	background: #fff;
+	background: rgba(255, 255, 255, 0.8);
+	margin: 0;
+	}
+.leaflet-control-attribution,
+.leaflet-control-scale-line {
+	padding: 0 5px;
+	color: #333;
+	line-height: 1.4;
+	}
+.leaflet-control-attribution a {
+	text-decoration: none;
+	}
+.leaflet-control-attribution a:hover,
+.leaflet-control-attribution a:focus {
+	text-decoration: underline;
+	}
+.leaflet-attribution-flag {
+	display: inline !important;
+	vertical-align: baseline !important;
+	width: 1em;
+	height: 0.6669em;
+	}
+.leaflet-left .leaflet-control-scale {
+	margin-left: 5px;
+	}
+.leaflet-bottom .leaflet-control-scale {
+	margin-bottom: 5px;
+	}
+.leaflet-control-scale-line {
+	border: 2px solid #777;
+	border-top: none;
+	line-height: 1.1;
+	padding: 2px 5px 1px;
+	white-space: nowrap;
+	-moz-box-sizing: border-box;
+	     box-sizing: border-box;
+	background: rgba(255, 255, 255, 0.8);
+	text-shadow: 1px 1px #fff;
+	}
+.leaflet-control-scale-line:not(:first-child) {
+	border-top: 2px solid #777;
+	border-bottom: none;
+	margin-top: -2px;
+	}
+.leaflet-control-scale-line:not(:first-child):not(:last-child) {
+	border-bottom: 2px solid #777;
+	}
+
+.leaflet-touch .leaflet-control-attribution,
+.leaflet-touch .leaflet-control-layers,
+.leaflet-touch .leaflet-bar {
+	box-shadow: none;
+	}
+.leaflet-touch .leaflet-control-layers,
+.leaflet-touch .leaflet-bar {
+	border: 2px solid rgba(0,0,0,0.2);
+	background-clip: padding-box;
+	}
+
+
+/* popup */
+
+.leaflet-popup {
+	position: absolute;
+	text-align: center;
+	margin-bottom: 20px;
+	}
+.leaflet-popup-content-wrapper {
+	padding: 1px;
+	text-align: left;
+	border-radius: 12px;
+	}
+.leaflet-popup-content {
+	margin: 13px 24px 13px 20px;
+	line-height: 1.3;
+	font-size: 13px;
+	font-size: 1.08333em;
+	min-height: 1px;
+	}
+.leaflet-popup-content p {
+	margin: 17px 0;
+	margin: 1.3em 0;
+	}
+.leaflet-popup-tip-container {
+	width: 40px;
+	height: 20px;
+	position: absolute;
+	left: 50%;
+	margin-top: -1px;
+	margin-left: -20px;
+	overflow: hidden;
+	pointer-events: none;
+	}
+.leaflet-popup-tip {
+	width: 17px;
+	height: 17px;
+	padding: 1px;
+
+	margin: -10px auto 0;
+	pointer-events: auto;
+
+	-webkit-transform: rotate(45deg);
+	   -moz-transform: rotate(45deg);
+	    -ms-transform: rotate(45deg);
+	        transform: rotate(45deg);
+	}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+	background: white;
+	color: #333;
+	box-shadow: 0 3px 14px rgba(0,0,0,0.4);
+	}
+.leaflet-container a.leaflet-popup-close-button {
+	position: absolute;
+	top: 0;
+	right: 0;
+	border: none;
+	text-align: center;
+	width: 24px;
+	height: 24px;
+	font: 16px/24px Tahoma, Verdana, sans-serif;
+	color: #757575;
+	text-decoration: none;
+	background: transparent;
+	}
+.leaflet-container a.leaflet-popup-close-button:hover,
+.leaflet-container a.leaflet-popup-close-button:focus {
+	color: #585858;
+	}
+.leaflet-popup-scrolled {
+	overflow: auto;
+	}
+
+.leaflet-oldie .leaflet-popup-content-wrapper {
+	-ms-zoom: 1;
+	}
+.leaflet-oldie .leaflet-popup-tip {
+	width: 24px;
+	margin: 0 auto;
+
+	-ms-filter: "progid:DXImageTransform.Microsoft.Matrix(M11=0.70710678, M12=0.70710678, M21=-0.70710678, M22=0.70710678)";
+	filter: progid:DXImageTransform.Microsoft.Matrix(M11=0.70710678, M12=0.70710678, M21=-0.70710678, M22=0.70710678);
+	}
+
+.leaflet-oldie .leaflet-control-zoom,
+.leaflet-oldie .leaflet-control-layers,
+.leaflet-oldie .leaflet-popup-content-wrapper,
+.leaflet-oldie .leaflet-popup-tip {
+	border: 1px solid #999;
+	}
+
+
+/* div icon */
+
+.leaflet-div-icon {
+	background: #fff;
+	border: 1px solid #666;
+	}
+
+
+/* Tooltip */
+/* Base styles for the element that has a tooltip */
+.leaflet-tooltip {
+	position: absolute;
+	padding: 6px;
+	background-color: #fff;
+	border: 1px solid #fff;
+	border-radius: 3px;
+	color: #222;
+	white-space: nowrap;
+	-webkit-user-select: none;
+	-moz-user-select: none;
+	-ms-user-select: none;
+	user-select: none;
+	pointer-events: none;
+	box-shadow: 0 1px 3px rgba(0,0,0,0.4);
+	}
+.leaflet-tooltip.leaflet-interactive {
+	cursor: pointer;
+	pointer-events: auto;
+	}
+.leaflet-tooltip-top:before,
+.leaflet-tooltip-bottom:before,
+.leaflet-tooltip-left:before,
+.leaflet-tooltip-right:before {
+	position: absolute;
+	pointer-events: none;
+	border: 6px solid transparent;
+	background: transparent;
+	content: "";
+	}
+
+/* Directions */
+
+.leaflet-tooltip-bottom {
+	margin-top: 6px;
+}
+.leaflet-tooltip-top {
+	margin-top: -6px;
+}
+.leaflet-tooltip-bottom:before,
+.leaflet-tooltip-top:before {
+	left: 50%;
+	margin-left: -6px;
+	}
+.leaflet-tooltip-top:before {
+	bottom: 0;
+	margin-bottom: -12px;
+	border-top-color: #fff;
+	}
+.leaflet-tooltip-bottom:before {
+	top: 0;
+	margin-top: -12px;
+	margin-left: -6px;
+	border-bottom-color: #fff;
+	}
+.leaflet-tooltip-left {
+	margin-left: -6px;
+}
+.leaflet-tooltip-right {
+	margin-left: 6px;
+}
+.leaflet-tooltip-left:before,
+.leaflet-tooltip-right:before {
+	top: 50%;
+	margin-top: -6px;
+	}
+.leaflet-tooltip-left:before {
+	right: 0;
+	margin-right: -12px;
+	border-left-color: #fff;
+	}
+.leaflet-tooltip-right:before {
+	left: 0;
+	margin-left: -12px;
+	border-right-color: #fff;
+	}
+
+/* Printing */
+
+@media print {
+	/* Prevent printers from removing background-images of controls. */
+	.leaflet-control {
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+		}
+	}
+/* 지도 위의 열차 모양 */
+.tn{width:0;height:0}.tn>div{position:absolute;width:76px;height:76px;margin:-38px;cursor:pointer;filter:drop-shadow(0 2px 2px #0007)}.tn svg{display:block;width:100%;height:100%;overflow:visible}
+.tn .b{fill:var(--c);stroke:#fff;stroke-width:1.4}.tn .j{fill:#14181f}.tn .s{fill:#fff;opacity:.92}.tn .g{fill:#14181f}.tn .l{fill:#fff7c2}.tn .h{fill:none;stroke:none}
+.tn.back>div{opacity:.75}.tn.out>div{opacity:.6}
+.tn.mine>div{width:100px;height:100px;margin:-50px;opacity:1}.tn.mine .b{fill:#ffd400;stroke:#14181f;stroke-width:1.5}.tn.mine .s{fill:#14181f;opacity:1}.tn.mine .l{fill:#fff}.tn.mine .h{stroke:#ffd400;stroke-width:5;animation:tn 1.6s infinite}.tn.mine.out .h{animation:none;stroke-width:7;opacity:.45}
+@keyframes tn{0%{stroke-width:3;opacity:.9}70%,100%{stroke-width:17;opacity:0}}@media(prefers-reduced-motion:reduce){.tn.mine .h{animation:none;opacity:.5}}
+
+</style>
+<style>
+:root{color-scheme:light;--blue:#275cff;--ink:#142037;--soft:#5f6d84;--line:#e6ebf3;--fill:#f1f4f9;--tint:#eff4ff;--go:#067a55;--stop:#d1344a;--wait:#b85a00}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#dfe6ef;display:grid;place-items:center;min-height:100dvh;color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;letter-spacing:-.4px;word-break:keep-all;font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
+h1,h2,h3,p,ol,ul{margin:0;padding:0;list-style:none}h1{font-size:25px;line-height:1.3;letter-spacing:-1.2px}h2{font-size:18px;letter-spacing:-.7px}
+[hidden]{display:none!important}:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+input{user-select:text;-webkit-user-select:text}button,input{font:inherit;letter-spacing:inherit;color:inherit}
+button{display:flex;align-items:center;justify-content:center;gap:7px;min-width:40px;min-height:42px;padding:0;border:0;border-radius:12px;background:none;font-weight:650;cursor:pointer;touch-action:manipulation}
+button:active{transform:scale(.97)}button svg{width:21px;height:21px;flex:none}
+small{font-size:13px;color:var(--soft);font-weight:500}
+main{user-select:none;-webkit-user-select:none;position:relative;width:min(100%,440px);height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:#eef0f4}
+/* 지도 */
+#mid{flex:1;position:relative;min-height:0}#map{position:absolute;inset:0;z-index:0;background:#eef0f4}
+.leaflet-container{font-family:inherit;letter-spacing:inherit}.leaflet-control-attribution{font-size:10px;letter-spacing:0;margin-bottom:28px!important;background:#ffffffc9!important;border-radius:6px 0 0 0;color:#5b6880}.leaflet-control-attribution a{color:inherit}
+/* 위 */
+#top{position:absolute;z-index:3;top:calc(16px + env(safe-area-inset-top));left:16px;right:16px;display:flex;justify-content:space-between;pointer-events:none}#top>*{pointer-events:auto}
+.pill,#top button{height:42px;border-radius:28px;background:#fff;box-shadow:0 3px 14px #23365724;font-size:14px;padding:0 16px}
+.brand{display:flex;align-items:center;gap:8px;padding-left:6px;font-size:18px;font-weight:900;letter-spacing:-.9px}
+.logo{display:grid;place-items:center;width:32px;height:32px;flex:none;border-radius:50%;background:var(--blue);color:#fff}.logo svg{width:21px;height:21px}
+header{position:absolute;z-index:3;top:calc(14px + env(safe-area-inset-top));left:14px;right:14px;display:flex;align-items:center;padding:6px 5px;border-radius:21px;background:#fff;box-shadow:0 3px 18px #23365724}
+header div{flex:1;position:relative;padding-left:23px;font-size:15px;line-height:27px}header div:before{content:"";position:absolute;left:8px;top:14px;height:26px;border-left:2px dotted #b3bfd3}
+header b{display:block;position:relative;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-left:-23px;padding-left:23px}header b:before{content:"";position:absolute;left:3px;top:8px;width:6px;height:6px;border:3px solid var(--blue);border-radius:50%;background:#fff}header b+b:before{border-color:#ff596a;border-radius:4px}
+#star{color:#657186}[aria-pressed=true]#star svg,.gold svg{fill:#ffcd3c;color:#e9ab1d}
+/* 지도 위 작은 버튼 */
+#tools{position:absolute;z-index:2;left:16px;right:16px;bottom:44px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}#tools>*{pointer-events:auto}
+#demo{min-height:34px;padding:0 12px;border-radius:17px;background:#fff;color:#284575;font-size:13px;box-shadow:0 2px 9px #23365724}#demo svg{width:13px;height:13px}#demo:empty{display:none}#demo:disabled{cursor:default;color:var(--soft)}#demo:disabled svg{display:none}#demo.on{background:var(--ink);color:#fff}
+#loc{margin-left:auto;width:44px;height:44px;border-radius:50%;background:#fff;color:#344465;box-shadow:0 3px 14px #23365724;margin-bottom:12px}
+/* 아래 창 */
+section{flex:none;position:relative;z-index:2;display:flex;flex-direction:column;margin-top:-28px;border-radius:30px 30px 0 0;background:#fff;box-shadow:0 -3px 20px #1b375016;overflow:hidden;--x:22px;user-select:none;-webkit-user-select:none}section.ease{transition:height .22s cubic-bezier(.2,.8,.3,1)}
+.grab{flex:none;width:100%;min-height:32px;border-radius:30px 30px 0 0;cursor:grab;touch-action:none}.grab:active{transform:none;cursor:grabbing}.grab:before{content:"";width:44px;height:5px;border-radius:8px;background:#cfd6e2}.grab:hover:before,.drag .grab:before{background:#9eabc0}.grab:focus-visible{outline-offset:-4px}
+.body{flex:1 1 auto;min-height:0;padding:0 var(--x);overflow:hidden;touch-action:none}.full .body{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}.foot{flex:none;padding:12px var(--x) max(18px,env(safe-area-inset-bottom));background:#fff}
+#more{display:grid;gap:22px;padding:22px 0 16px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cap{display:flex;align-items:center;gap:4px;margin-bottom:4px;color:#245af2;font-size:13px;font-weight:700}.cap svg{width:16px;height:16px;flex:none}
+.col{flex-direction:column;gap:3px;font-size:12px}.col svg{width:24px;height:24px}
+.cta{width:100%;height:50px;margin:0;border-radius:16px;background:var(--blue);color:#fff;font-size:17px;font-weight:700;box-shadow:0 5px 12px #275cff26}
+.sug{display:flex;gap:8px;margin-top:12px}.sug button{flex:1;min-height:42px;background:var(--fill);color:#35476a;font-size:14px}.sug i{width:9px;height:9px;border-radius:50%;background:var(--blue)}
+nav{display:flex;padding:4px;border-radius:15px;background:var(--fill)}nav button,nav label{flex:1;position:relative;display:grid;place-items:center;min-height:40px;border-radius:12px;color:#5b6880;font-size:14px;font-weight:650;text-align:center;line-height:1.25;cursor:pointer}
+nav button[aria-pressed=true],nav label:has(:checked){background:var(--blue);color:#fff;box-shadow:0 3px 7px #275cff30}nav input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}nav label:has(:focus-visible){outline:3px solid var(--blue);outline-offset:2px}
+.pace button{--cut:#fff9;color:#2b3a55;min-height:46px!important;letter-spacing:-.2px}.pace button[aria-pressed=true]{--cut:#fff;background:#ffffffa8;color:#142037;box-shadow:0 2px 8px #14203733,inset 0 0 0 1.5px #ffffffd9}.pace svg{width:32px;height:32px}.pace button:first-child svg{width:36px;height:36px}
+#lns button i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px #fff}
+.lab{display:flex;justify-content:space-between;align-items:baseline;margin:12px 2px 6px;font-size:14px;font-weight:700}#stn .lab{margin-top:0}.lab button{min-height:0;min-width:0;padding:6px 0 6px 12px;margin:-6px 0;color:var(--blue);font-size:13px}
+#gin{flex:none;width:144px;height:44px;padding:0 10px;border:1px solid transparent;border-radius:12px;background:var(--fill);color:var(--blue);font-size:16px;font-weight:800;text-align:center}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.two:empty{display:none}.lab:not([hidden])+.two{margin-top:0}.lab small{font-weight:600;font-size:12px;color:var(--soft)}.two>div{display:grid;grid-template-columns:1fr auto;align-items:center;padding:8px 12px;border-radius:14px;background:var(--fill);font-size:14px;font-weight:650}.two small{font-size:12px}.two b{grid-row:1/3;grid-column:2;font-size:19px;letter-spacing:-.8px}.two .pick{background:var(--tint);box-shadow:inset 0 0 0 2px var(--blue)}
+/* 결과 */
+.goal{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:650;color:#44526b}.goal svg{width:16px;height:16px}
+.eta{font-size:clamp(31px,9vw,38px);font-weight:800;letter-spacing:-1.7px;line-height:1.35;white-space:nowrap}.eta span{font-size:16px;letter-spacing:-.6px}
+#left{font-size:14px;color:var(--soft);font-weight:550}
+.ring{width:104px;aspect-ratio:1;flex:none;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c,var(--blue)) var(--p,0%),#e8efff 0)}.ring div{width:calc(100% - 14px);aspect-ratio:1;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;line-height:1.3;font-weight:700;color:#52627c}.ring b{font-size:27px;letter-spacing:-1px;line-height:1.15;color:var(--c,var(--blue))}
+#nl{display:flex;align-items:center;gap:12px;margin-bottom:12px;padding:10px 14px;border-radius:16px;background:var(--tint)}#nl>svg{width:26px;height:26px;flex:none;color:var(--blue)}#nh{font-size:18px;font-weight:800;letter-spacing:-.7px;line-height:1.3}#nd{font-size:13px;line-height:1.4;color:#44526b}#nl.go{background:#e2f7ee}#nl.go #nh,#nl.go>svg{color:var(--go)}#nl.stop{background:#ffeef0}#nl.stop #nh,#nl.stop>svg{color:var(--stop)}
+#nq{margin-bottom:10px;padding:10px 14px;border-radius:14px;background:#ffeef0;color:#8d1f30;font-size:13px;line-height:1.45}#nq.ok{background:#e9f0ff;color:#1c3f9e}#nq b{display:block;font-size:14px}
+footer{margin:14px 0 max(18px,env(safe-area-inset-bottom))}footer nav button,footer nav label{min-height:38px}
+/* 화면 전환 */
+main:not(.home) #sheet,main:not(.home) #top,main:not(.setup) #set,main:not(.trip) #trip,main:not(.setup,.trip) header{display:none}
+/* 전체 화면 창 */
+#panel{position:absolute;inset:0;z-index:6;overflow:auto;overscroll-behavior:contain;background:#fff;padding:0 21px calc(24px + env(safe-area-inset-bottom))}
+.bar{position:sticky;top:0;z-index:1;display:flex;align-items:center;margin:0 -12px 8px;padding:calc(10px + env(safe-area-inset-top)) 0 6px;background:#fff}.bar h2{flex:1;text-align:center;font-size:17px}.bar:not(:has(button+h2+button)):after{content:"";width:40px}
+.fields{position:relative;margin:4px 0 14px;padding:3px 52px 3px 15px;border-radius:18px;background:var(--fill)}.fields>button{width:100%;height:51px;justify-content:flex-start;gap:11px;font-size:15px;white-space:nowrap}.fields>button span{overflow:hidden;text-overflow:ellipsis}.fields>button+button{border-top:1px solid #dfe6f1;border-radius:0}.fields>button:before{content:"";flex:none;width:6px;height:6px;border:3px solid var(--blue);border-radius:50%}.fields>button+button:before{border-color:#ff596a;border-radius:4px}.fields>button.sel{color:var(--blue)}.fields>.swap{position:absolute;right:7px;top:34px;width:40px;height:40px;justify-content:center;border:1px solid #e5eaf4!important;border-radius:12px!important;background:#fff}.fields>.swap:before{display:none}
+#q{width:100%;height:50px;padding:0 15px;border:1px solid transparent;border-radius:14px;background:var(--fill);font-size:16px}#q::placeholder{color:#68768d}
+h4{margin:20px 0 2px;font-size:14px;font-weight:700}
+.item{display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line)}.item>button:first-child{flex:1;justify-content:flex-start;gap:12px;min-height:64px;text-align:left;border-radius:0;overflow-wrap:anywhere}.item small{display:block;font-size:12px}.item>button+button{width:40px;color:var(--soft)}.item>button+button svg{width:18px}
+.badge{display:grid;place-items:center;width:39px;height:39px;flex:none;border-radius:13px;background:var(--tint);color:var(--blue)}.badge i{width:14px;height:14px;border-radius:50%;background:var(--c)}
+.empty{display:grid;justify-items:center;gap:10px;padding-top:22%;text-align:center}.empty .badge{width:70px;height:70px;border-radius:24px}.empty svg{width:34px;height:34px}.empty p{color:var(--soft)}
+.note{font-size:14px;color:var(--soft)}
+#steps li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}#steps svg{width:22px;height:22px}#steps small{display:block}#steps li>span:last-child{font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:15px}.ext{margin-top:6px}.ext th{padding:4px 0;font-size:13px;font-weight:500;color:var(--soft);text-align:right}.ext td{height:48px;border-top:1px solid var(--line);text-align:right}.ext th:first-child,.ext td:first-child{text-align:left}.ext td:last-child{font-weight:700}.ext td small{display:block;font-size:12px;font-weight:400}.ext tr.on td{background:var(--tint)}.ext td button{display:inline-flex;padding:0 6px;color:var(--blue)}.ext em{padding:3px 6px;border-radius:6px;background:var(--blue);color:#fff;font-size:12px;font-style:normal;font-weight:700;line-height:1}
+.wide{width:100%;min-height:48px;margin-top:10px;border-radius:14px;background:var(--fill)}
+dialog{width:min(85vw,330px);padding:24px;border:0;border-radius:23px;color:inherit}dialog::backdrop{background:#10203966}dialog h3{margin-bottom:8px;font-size:18px}dialog p{margin-bottom:14px;font-size:14px;color:var(--soft)}dialog button{width:100%;min-height:46px;margin-top:8px;background:#eff3fa}dialog .pri{background:var(--blue);color:#fff}dialog .bad{color:var(--stop)}dialog nav{margin-bottom:6px}dialog nav button{width:auto;min-height:40px;margin:0;background:none}dialog input[type=text]{width:100%;height:48px;padding:0 14px;border:1px solid transparent;border-radius:13px;background:var(--fill);font-size:16px}
+#toast{pointer-events:none;position:absolute;z-index:9;left:50%;bottom:34%;transform:translateX(-50%);width:max-content;max-width:90%;padding:12px 17px;border-radius:12px;background:#17233bf2;color:#fff;font-size:13px;text-align:center}
+/* 지도 위 표시 */
+.go{color:var(--go)}.stop{color:var(--stop)}.flash{color:var(--wait)}
+.man{display:grid;place-items:center;border-radius:50%;background:var(--blue);border:4px solid #fff;font-size:0;box-shadow:0 0 0 16px #275cff22,0 2px 6px #10203940;width:42px!important;height:42px!important;margin:-21px 0 0 -21px!important}.man:before{content:"";width:18px;height:21px;background:#fff;clip-path:polygon(50% 0,100% 100%,50% 80%,0 100%);transform:rotate(var(--h,-12deg))}.man .look path{fill:var(--blue)}
+.drop{filter:drop-shadow(0 3px 3px #10203930)}
+.sta{display:flex;align-items:center;justify-content:center;gap:6px;border-radius:99px;background:#fff;border:1px solid #e1e7ef;box-shadow:0 2px 7px #1e335426;color:#1c3155;font-size:14px;font-weight:700;white-space:nowrap}.sta:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--blue)}
+.exit{border-radius:50%;background:#fff;border:2px solid var(--blue);color:var(--blue);font-size:12px;font-weight:800;line-height:20px;text-align:center;letter-spacing:0;box-shadow:0 1px 4px #1e335426}.exit.on{background:var(--blue);color:#fff}.exit.out{opacity:.5}
+.chip{display:grid;border-radius:11px;background:#fffffff0;box-shadow:0 1px 5px #1e33542e;font-size:12px;font-weight:750;letter-spacing:0;white-space:nowrap}.chip span{display:flex;align-items:center;justify-content:center;gap:4px;height:22px}.chip span:before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}.chip .go:before{content:"✓";width:auto;height:auto;background:none;font-size:11px}.chip i{order:-1;font-style:normal;font-weight:600;color:#44526b}.chip.r{box-shadow:0 0 0 2px var(--blue),0 1px 5px #1e33542e}
+.sig{width:0!important;height:0!important}.sig>div{position:absolute;left:0;width:max-content;bottom:15px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:6px 12px 6px 9px;border-radius:13px;background:#15223b;color:#6bf2af;white-space:nowrap;box-shadow:0 4px 10px #10203930;letter-spacing:0}.sig>div:after{content:"";position:absolute;left:calc(50% - 8px);bottom:-15px;border:8px solid transparent;border-top-color:#15223b}.sig>div.stop{color:#ff8c95}.sig>div.flash{color:#ffc46b}.sig svg{width:21px;height:27px;flex:none}.sig strong{font-size:22px;line-height:1.1}.sig strong,.sig em,.sig em small{flex:none;min-width:max-content}.sig em{display:grid;padding-left:9px;margin-left:3px;border-left:1px solid #ffffff45;color:#fff;font-style:normal;text-align:center;font-size:15px;font-weight:700;line-height:1.15}.sig em small{font-size:10px;color:#c4d1e6}.sig>i{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border:3px solid #fff;border-radius:50%;background:#46da98;box-shadow:0 1px 4px #10203950}.sig>i.stop{background:#ff636c}.sig>i.flash{background:#ffb02e}
+.nm{width:0!important;height:0!important}.nm span{position:absolute;transform:translate(-50%,-50%) rotate(var(--r,0deg));color:#66768d;font-size:11.5px;font-weight:650;white-space:nowrap;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 3px #fff}.nm.r span{font-size:12px;color:#5d6b84}.nm.p span{color:#3d8061}.far .nm.b,.far .nm.p{display:none}
+.leaflet-popup-content-wrapper{border-radius:18px;box-shadow:0 5px 20px #23365733}.leaflet-popup-content{margin:14px 16px;font-size:14px;line-height:1.5}.leaflet-popup-content table{width:auto;margin:4px 0;font-size:14px}.leaflet-popup-content td{padding:2px 12px 2px 0}.leaflet-popup-content .pk{display:flex;gap:8px}.leaflet-popup-content .pk button{min-width:78px;padding:0 14px;background:var(--fill)}.leaflet-popup-content .pk button+button{background:var(--blue);color:#fff}
+@media(min-width:550px){main{height:min(880px,96dvh);border-radius:34px;box-shadow:0 16px 70px #27395730}}
+@media(max-height:720px){section{--x:18px}.grab{min-height:28px}.foot{padding-block:9px 12px}header{top:calc(8px + env(safe-area-inset-top));padding-block:3px}.ring{width:88px}.ring b{font-size:23px}.cta{height:46px}.lab{margin:8px 2px 4px}nav button,nav label{min-height:36px}#nl{margin-bottom:8px;padding:8px 12px}h1{font-size:22px}}
+@media(max-width:375px){header div{font-size:13px}section{--x:15px}.ring{width:88px}.ring b{font-size:23px}.eta span{font-size:14px}nav button,nav label{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="home">
+  <div id="top"><div class="pill brand"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15a3 3 0 100 6 3 3 0 000-6Zm3 3h9a3 3 0 000-6H7a3 3 0 010-6h10m-3-3 3 3-3 3"/></svg></span>강남 초록불</div><button type="button" id="info" aria-label="신호 정보 안내">신호 정보</button></div>
+  <header><button type="button" id="back" aria-label="뒤로 가기"></button><div><b id="hf"></b><b id="ht"></b></div><button type="button" id="star" aria-label="즐겨찾기" aria-pressed="false"></button><button type="button" id="end" aria-label="닫기"></button></header>
+  <div id="mid"><div id="map" role="application" aria-label="논현역, 신논현역, 강남역 주변 지도"></div>
+    <div id="tools"><button type="button" id="demo"></button><button type="button" id="loc" aria-label="지도 위치 되돌리기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3"/></svg></button></div></div>
+
+  <section id="sheet"><button type="button" class="grab" aria-label="아래 창 높이 조절" aria-expanded="false"></button><div class="body"><div class="row"><div><div class="cap" id="hc"></div><h1>어디로 갈까요?</h1></div><button type="button" class="col gold" id="favs">즐겨찾기</button></div><div class="sug" id="sug"></div><div id="quick" hidden></div></div><div class="foot"><button type="button" class="cta" id="find">길찾기</button></div></section>
+
+  <section id="set"><button type="button" class="grab" aria-label="아래 창 높이 조절" aria-expanded="false"></button><div class="body"><div id="stn" hidden><p class="lab">지하철</p><nav id="lns"></nav><nav id="rd" style="margin-top:6px"></nav></div>
+    <p class="lab">이동 속도<small id="pv"></small></p><nav class="pace"></nav>
+    <div class="row" style="margin-top:12px"><strong id="gl">목표 도착 시간</strong><input id="gin" type="time" aria-label="목표 도착 시간"></div>
+    <p class="lab" id="rl" hidden>열차 탈 확률<small>파란 칸이 탈 열차</small></p><div class="two" id="r2"></div></div>
+    <div class="foot row" style="gap:8px"><button type="button" class="cta" id="det" style="flex:1;background:var(--fill);color:#35476a;box-shadow:none;font-size:15px">자세히</button><button type="button" class="cta" id="start" style="flex:2.4">이 경로로 안내</button></div></section>
+
+  <section id="trip"><button type="button" class="grab" aria-label="아래 창 높이 조절" aria-expanded="false"></button><div class="body"><div id="nq" role="alert" hidden></div>
+    <div id="nl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V4M5 11l7-7 7 7"/></svg><div><p id="nh" role="status"></p><p id="nd"></p></div></div>
+    <div class="row"><div><div class="goal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg><span id="goal"></span></div><div class="eta"><b id="eta">--:--</b> <span id="es">도착 예정</span></div><div id="left"></div></div><div class="ring" id="ring"><div><b id="prob"></b><span id="pl"></span></div></div></div>
+    <p class="lab" id="tl" hidden>열차 탈 확률<small>파란 칸이 탈 열차</small></p><div class="two" id="r3"></div>
+    <footer><nav class="pace"></nav></footer></div></section>
+
+  <div id="panel" hidden></div>
+  <div hidden><div id="more">
+    <div id="exs" hidden><h2 id="eh"></h2><p class="note" id="en"></p><div class="ext"><table><thead><tr><th>출구</th><th>걷기</th><th>승강장까지</th><th>합계</th></tr></thead><tbody id="eb"></tbody></table></div><button type="button" class="wide" id="ea" hidden>가장 빠른 출구로 자동 선택</button></div>
+    <div><h2>지금 출발하면</h2><p class="note" id="basis"></p><ol id="steps"></ol></div>
+    <div class="note"><p id="pn"></p><p id="rn"></p><p id="dy" style="margin-top:8px;color:var(--ink);font-weight:650"></p><p id="cov"></p><p style="margin-top:8px"><b>건널 때는 반드시 실제 신호등을 확인하세요.</b> 위치 좌표는 이 기기에서만 쓰고 보내지 않습니다.</p><p style="margin-top:8px">서울특별시 공공데이터(T-Data 보행신호, 열린데이터광장 지하철 실시간 도착정보)를 사용했습니다. 지도 © OpenStreetMap contributors</p></div></div></div>
+  <div id="toast" role="status" hidden></div><dialog id="box"></dialog>
+  <div hidden><span id="nav"></span><button id="go"></button><button id="nstop"></button><button id="nmiss"></button><span id="np"></span><span id="ride"></span></div>
+</main>
+<script src="leaflet.js"></script>
+<script src="data.js"></script>
+<script>
+/* 화면과 계산이 모두 이 파일에 있다. 바로 고치면 된다. 신호 주기, 길, 건물 자료는 data.js에 있고 data/build.py가 만든다 */
+/* ---------- 신호 교차로: 공공데이터포털 '교차로 맵 정보'(2026-12-31 조회). 번호 이름 a위도 o경도 ---------- */
+const ITST = '34 논현지구대 a2227 o517;109 서초삼성스위트아파트 a531 o502;449 영동시장앞 a1885 o243;1375 서초롯데캐슬아파트 a1083 o237;1424 교보타워사거리 a1452 o449;2207 국기원입구 a901 o1103;2978 강남역 a799 o764;2979 씨티극장 a1160 o592;2985 영동시장 a1707 o328;3001 삼정호텔정문 a1660 o1151;3052 툇마루집 a737 o1184;3054 진흥아파트 a694 o424;3055 서초초교 a847 o350;3303 르메르디앙서울호텔 a1555 o802;3309 힐탑호텔 a2086 o1221;4567 남서울빌딩앞 a1246 o546;4568 파고타워앞 a986 o670;20034 논현지구대(연등) a2278 o681;21183 서초푸르지오써밋(연등)1 a1124 o220;21375 서초롯데캐슬아파트(연등) a991 o280;22203 논현역(연등) a2153 o275;22969 국민은행역삼(연등) a560 o878;22979 씨티극장(연등) a1100 o614;22985 영동시장(연등) a1646 o352;23054 진흥아파트(연등) a762 o391;23055 서초초교(연등) a920 o314';
+const KX = 88312, KY = 110990, LA0 = 37.49, LO0 = 127.02;
+const px = lo => (lo - LO0) * KX, py = la => (la - LA0) * KY, toLL = (x, y) => [LA0 + y / KY, LO0 + x / KX];
+// 강남대로를 따라 논현역, 신논현역, 강남역 세 역 주변
+const ZONE = { s: 37.4952, w: 127.0195, n: 37.5130, e: 127.0323 }, inZone = (la, lo) => la > ZONE.s && la < ZONE.n && lo > ZONE.w && lo < ZONE.e;
+const JS = ITST.split(';').map(s => { const m = s.match(/^(\d+) (.+) a(\d+) o(\d+)$/), la = LA0 + m[3] / 1e5, lo = LO0 + m[4] / 1e5; return { id: m[1], nm: m[2].replace(/\(연등\)\d?/, ' 옆'), la, lo, x: px(lo), y: py(la) }; }).filter(j => inZone(j.la, j.lo));
+const JBY = new Map(JS.map(j => [j.id, j]));
+const DIRS = ['nt', 'ne', 'et', 'se', 'st', 'sw', 'wt', 'nw'], DN = { nt: '북쪽', ne: '북동쪽', et: '동쪽', se: '남동쪽', st: '남쪽', sw: '남서쪽', wt: '서쪽', nw: '북서쪽' };
+const bearing = (dx, dy) => (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360, dirOf = b => DIRS[Math.round(b / 45) % 8];
+
+/* ---------- 보행망: 큰길은 양쪽 보도로 나누고, 횡단보도에서만 건넌다 ---------- */
+const BIG = { trunk: 28, primary: 26, secondary: 20, tertiary: 13 };
+function clip(osm) {                                // 구역 밖의 길은 잘라 낸다
+  const ok = new Set, out = []; for (const e of osm.elements) if (e.type === 'node' && inZone(e.lat, e.lon)) { ok.add(e.id); out.push(e); }
+  for (const e of osm.elements) if (e.type === 'way') { let run = []; for (const n of [...e.nodes || [], null]) if (ok.has(n)) run.push(n); else { if (run.length > 1) out.push({ ...e, id: e.id + '/' + run[0], nodes: run }); run = []; } }
+  return { elements: out };
+}
+function buildGraph(osm) {
+  osm = clip(osm); const g = core(osm), s = addCrossings(g); if (!s.nodes.length) return g;
+  const m = new Map([...s.ins].map(([w, l]) => [w.id, [w, l]]));
+  return core({ elements: [...osm.elements.filter(e => e.type === 'node'), ...s.nodes, ...osm.elements.filter(e => e.type === 'way').map(e => {
+    const q = m.get(e.id); if (!q) return e; const [w, l] = q, o = [w.nodes[0]];
+    for (let i = 1; i < w.nodes.length; i++) { l.filter(z => z.i === i).sort((a, b) => a.t - b.t).forEach(z => o.push(z.id)); o.push(w.nodes[i]); }
+    return { ...e, nodes: o }; }), ...s.ways] });
+}
+/* 신호 교차로인데 지도에 횡단보도가 없는 곳: 후보만 만들어 두고, 실제 보행신호가 들어오는 방향만 길로 쓴다 */
+function addCrossings(g) {
+  const used = new Set(g.C.filter(c => c.j).map(c => c.j.id)), ins = new Map(), nodes = [], ways = [], S = []; let id = -1;
+  for (const w of g.W) if (w.big && !w.skip) for (let i = 1; i < w.nodes.length; i++) { const a = g.P.get(w.nodes[i - 1]), b = g.P.get(w.nodes[i]); S.push({ w, i, a, b, o: Math.atan2(b.y - a.y, b.x - a.x) }); }
+  const put = (s, t, j, one) => { const x = s.a.x + (s.b.x - s.a.x) * t, y = s.a.y + (s.b.y - s.a.y) * t, n = { id: id--, x, y, s }; if (!ins.has(s.w)) ins.set(s.w, []); ins.get(s.w).push({ i: s.i, t, id: n.id }); const [la, lo] = toLL(x, y); nodes.push({ type: 'node', id: n.id, lat: la, lon: lo, tags: { highway: 'crossing', syn: j.id, one } }); return n; };
+  const turn = (a, b) => { const d = Math.abs(a - b) % Math.PI; return Math.min(d, Math.PI - d); };
+  for (const j of JS) if (!used.has(j.id)) {
+    const near = S.map(s => { const dx = s.b.x - s.a.x, dy = s.b.y - s.a.y, q = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((j.x - s.a.x) * dx + (j.y - s.a.y) * dy) / q)); return { s, t, d: Math.hypot(s.a.x + dx * t - j.x, s.a.y + dy * t - j.y), L: Math.sqrt(q) }; }).filter(n => n.d < 32 && n.L > 6).sort((a, b) => a.d - b.d);
+    if (!near.length) continue; const base = near[0].s.o, made = [];
+    if (!near.some(n => turn(n.s.o, base) > .6)) { const seen = new Set; for (const n of near) { const k = n.s.w.tags.oneway === 'yes' ? Math.sign(Math.cos(n.s.o - base)) : 0; if (seen.has(k)) continue; seen.add(k); made.push(put(n.s, Math.max(.02, Math.min(.98, n.t)), j, 1)); } }
+    else for (const s of S) { const R = 26, dx = s.b.x - s.a.x, dy = s.b.y - s.a.y, fx = s.a.x - j.x, fy = s.a.y - j.y, a = dx * dx + dy * dy, b = 2 * (fx * dx + fy * dy), D = b * b - 4 * a * (fx * fx + fy * fy - R * R); if (D <= 0 || !a) continue; for (const z of [-1, 1]) { const t = (-b + z * Math.sqrt(D)) / 2 / a; if (t > 0 && t < 1) made.push(put(s, t, j, 0)); } }
+    const free = new Set(made.filter(n => n.s.w.tags.oneway === 'yes'));     // 상·하행이 나뉜 길은 두 횡단 지점을 이어 준다
+    for (const n of free) { let b = null, d = 34; for (const m of free) if (m !== n && m.s.w !== n.s.w && Math.cos(m.s.o - n.s.o) < -.6) { const q = Math.hypot(m.x - n.x, m.y - n.y); if (q < d) { d = q; b = m; } } if (b) { free.delete(n); free.delete(b); ways.push({ type: 'way', id: id--, nodes: [n.id, b.id], tags: { highway: 'footway', footway: 'crossing' } }); } }
+  }
+  return { ins, nodes, ways };
+}
+function core(osm) {
+  const P = new Map(), W = [];
+  for (const e of osm.elements) if (e.type === 'node') { const o = P.get(e.id); if (o) { if (e.tags) o.tags = e.tags; } else P.set(e.id, { x: px(e.lon), y: py(e.lat), tags: e.tags, arms: [] }); }
+    else if (e.type === 'way') W.push({ ...e, nodes: [...e.nodes || []] });
+  const under = t => t.tunnel === 'yes' || +t.layer < 0 || /^-/.test(t.level || '');
+  for (const w of W) {
+    const t = w.tags || {}, cls = BIG[t.highway]; w.big = !!cls; w.skip = w.big && under(t);
+    w.wd = +t.lanes ? Math.max(6, t.lanes * 3.2) : cls && t.oneway === 'yes' ? cls / 2 : cls || 0;
+    w.cross = t.footway === 'crossing'; w.nodes = w.nodes.filter((n, i, a) => P.has(n) && n !== a[i - 1]);
+    if (w.skip) continue;
+    for (let i = 1; i < w.nodes.length; i++) { const a = w.nodes[i - 1], b = w.nodes[i]; P.get(a).arms.push({ w, to: b, f: 1 }); P.get(b).arms.push({ w, to: a, f: -1 }); }
+  }
+  const V = [], A = [], mk = (x, y) => { V.push({ x, y }); A.push([]); return V.length - 1; };
+  const link = (a, b, L, o) => { if (a === b) return; A[a].push({ v: b, L, ...o }); A[b].push({ v: a, L, ...o, rev: 1 }); };
+  // 꼭짓점: 큰길 위의 점은 큰길 갈래 사이마다 모퉁이를 하나씩 둔다
+  for (const [id, p] of P) {
+    if (!p.arms.length) continue;
+    for (const a of p.arms) { const q = P.get(a.to); a.th = Math.atan2(q.y - p.y, q.x - p.x); }
+    const B = p.arms.filter(a => a.w.big).sort((a, b) => a.th - b.th); p.B = B;
+    if (!B.length) { p.c = [mk(p.x, p.y)]; for (const a of p.arms) a.s = 0; continue; }
+    const k = B.length; B.forEach((a, i) => a.i = i);
+    p.c = B.map((a, i) => { const n = B[(i + 1) % k]; let g = n.th - a.th; if (g <= 1e-6) g += 2 * Math.PI; const m = a.th + g / 2, h = Math.max(a.w.wd, n.w.wd) / 2 + 2, r = Math.min(h * 1.6, h / Math.max(.4, Math.sin(Math.min(g, Math.PI) / 2))); return mk(p.x + Math.cos(m) * r, p.y + Math.sin(m) * r); });
+    for (const a of p.arms) if (!a.w.big) { let s = k - 1; for (let i = 0; i < k; i++) if (a.th >= B[i].th) s = i; a.s = s; }
+  }
+  // 중앙분리대나 횡단보도 한가운데는 출발·도착지로 쓰지 않는다
+  for (const [, p] of P) if (p.c) {
+    if (p.B?.length) p.B.forEach((a, i) => { if (a.w.tags.oneway === 'yes' && a.w.tags.highway !== 'tertiary') V[p.c[a.f === 1 ? i : (i - 1 + p.c.length) % p.c.length]].med = true; });
+    else if (p.arms.every(a => a.w.cross)) V[p.c[0]].med = true;
+  }
+  const C = [];                                    // 횡단보도
+  const nearJ = (x, y) => JS.reduce((b, j) => { const d = Math.hypot(j.x - x, j.y - y); return d < b.d ? { j, d } : b; }, { d: 1e9 });
+  const crossing = (x, y, t, road, th) => {
+    if (t.syn) { const j = JBY.get(t.syn), c = { i: C.length, x, y, j, sig: true, syn: true, near: !!t.one, b: bearing(x - j.x, y - j.y), axis: 90 - th * 180 / Math.PI }; C.push(c); return c; }
+    const n = nearJ(x, y), on = t.crossing === 'traffic_signals' || t['crossing:signals'] === 'yes', off = t['crossing:signals'] === 'no', main = road !== 'tertiary';
+    const j = n.d <= 65 && !off ? n.j : null, sig = !!j || on || main && !off;
+    const c = { i: C.length, x, y, j, sig, near: n.d < 14, b: j ? bearing(x - j.x, y - j.y) : 0, axis: 90 - th * 180 / Math.PI }; C.push(c); return c;
+  };
+  const seg = (a, b, c, d) => { const o = (p, q, r) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x); return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0; };
+  const bigSegs = [];
+  for (const w of W) if (w.big && !w.skip) for (let i = 1; i < w.nodes.length; i++) bigSegs.push([P.get(w.nodes[i - 1]), P.get(w.nodes[i]), w]);
+  for (const [, p] of P) if (p.B?.length) {
+    const t = p.tags || {}, viaWay = p.arms.some(a => a.w.cross);
+    if (t.highway !== 'crossing' && !viaWay) continue;
+    const k = p.c.length; if (k < 2) continue;
+    p.B.slice(0, k === 2 ? 1 : k).forEach((a, i) => {
+      const s0 = (i - 1 + k) % k, one = a.w.tags.oneway === 'yes' && a.w.tags.highway !== 'tertiary';
+      const c = crossing(p.x, p.y, t, a.w.tags.highway, a.th), L = a.w.wd;
+      // 중앙분리대 쪽에서 이어 건널 때는 다시 기다리지 않는다 (일방통행 갈래의 진행 방향 왼쪽이 중앙)
+      const left = a.f === 1 ? i : s0;
+      A[p.c[s0]].push({ v: p.c[i], L, x: c, go: one && s0 === left }); A[p.c[i]].push({ v: p.c[s0], L, x: c, go: one && i === left });
+    });
+  }
+  for (const w of W) {
+    if (w.skip) continue; const t = w.tags || {}, n = w.nodes;
+    if (w.big) {
+      const dual = t.oneway === 'yes' && t.highway !== 'tertiary';
+      for (let i = 1; i < n.length; i++) {
+        const p = P.get(n[i - 1]), q = P.get(n[i]), a = p.arms.find(a => a.w === w && a.to === n[i]), b = q.arms.find(a => a.w === w && a.to === n[i - 1]), kp = p.c.length, kq = q.c.length, L = Math.hypot(p.x - q.x, p.y - q.y), o = { nm: t.name || '', side: 1 };
+        if (!dual) link(p.c[a.i], q.c[(b.i - 1 + kq) % kq], L, o);
+        link(p.c[(a.i - 1 + kp) % kp], q.c[b.i], L, o);
+      }
+      continue;
+    }
+    const shares = n.some(i => P.get(i).B?.length); let c = null;
+    if (w.cross && !shares) for (let i = 1; i < n.length && !c; i++) { const a = P.get(n[i - 1]), b = P.get(n[i]); for (const [u, v, r] of bigSegs) if (seg(a, b, u, v)) { c = crossing((a.x + b.x) / 2, (a.y + b.y) / 2, t, r.tags.highway, Math.atan2(v.y - u.y, v.x - u.x)); break; } }
+    for (let i = 1; i < n.length; i++) {
+      const p = P.get(n[i - 1]), q = P.get(n[i]), a = p.arms.find(a => a.w === w && a.to === n[i]), b = q.arms.find(a => a.w === w && a.to === n[i - 1]);
+      let L = Math.hypot(p.x - q.x, p.y - q.y); if (w.cross) for (const e of [p, q]) if (e.B?.length) L -= e.B[0].w.wd / 2; L = Math.max(1, L);
+      const o = { nm: t.name || '', st: t.highway === 'steps', ug: under(t), al: /^(residential|living_street|unclassified|service)$/.test(t.highway) }, u = p.c[a.s], v = q.c[b.s]; if (u === v) continue;
+      A[u].push({ v, L, ...o, ...(c && { x: c, go: i > 1 }) }); A[v].push({ v: u, L, ...o, ...(c && { x: c, go: i < n.length - 1 }) });
+    }
+  }
+  // 신호 없이 골목을 가로지르는 곳: 골목끼리 만나는 교차로와, 큰길 보도에서 골목 입구를 지나는 모퉁이
+  const lane = a => /^(residential|living_street|unclassified)$/.test(a.w.tags?.highway);
+  for (const [, p] of P) if (p.c) { const l = p.arms.filter(lane); if (p.B?.length) l.forEach(a => { V[p.c[a.s]].jn = true; }); else if (l.length >= 3) V[p.c[0]].jn = true; }
+  for (const es of A) for (const e of es) e.look = !e.x && V[e.v].jn ? LOOK.alley : 0;
+  // 가장 큰 연결 덩어리만 출발·도착지로 쓴다
+  const comp = new Int32Array(V.length).fill(-1), size = [];
+  for (let s = 0; s < V.length; s++) if (comp[s] < 0) { let k = 0; const st = [s]; comp[s] = size.length; while (st.length) { const u = st.pop(); k++; for (const e of A[u]) if (comp[e.v] < 0) { comp[e.v] = size.length; st.push(e.v); } } size.push(k); }
+  const main = size.indexOf(Math.max(...size));
+  return { V, A, C, P, W, comp, main, size, snap(x, y) { let b = -1, d = 1e9; for (let i = 0; i < V.length; i++) if (comp[i] === main && !V[i].med) { const q = (V[i].x - x) ** 2 + (V[i].y - y) ** 2; if (q < d) { d = q; b = i; } } return { v: b, d: Math.sqrt(d) }; } };
+}
+
+const LOOK = { alley: 2, cross: 5 };               // 가정값(초): 신호 없는 골목 교차로에서 살피는 시간, 신호 없는 횡단보도에서 기다리는 시간
+
+/* ---------- 시간표로 신호 알아내기: 신호는 한국 시각 자정을 기준으로 정해진 주기마다 반복된다 ---------- */
+/* 공휴일: 2027년 월력요항의 관공서 공휴일 24일(대체공휴일 포함). 목록에 없는 해는 날짜가 고정된 공휴일만 안다 */
+const HD27 = { '01-01': '신정', '02-06': '설 연휴', '02-07': '설날', '02-08': '설 연휴', '02-09': '설날 대체공휴일', '03-01': '삼일절', '05-01': '노동절', '05-03': '노동절 대체공휴일', '05-05': '어린이날', '05-13': '부처님오신날', '06-06': '현충일', '07-17': '제헌절', '07-19': '제헌절 대체공휴일', '08-15': '광복절', '08-16': '광복절 대체공휴일', '09-14': '추석 연휴', '09-15': '추석', '09-16': '추석 연휴', '10-03': '개천절', '10-04': '개천절 대체공휴일', '10-09': '한글날', '10-11': '한글날 대체공휴일', '12-25': '성탄절', '12-27': '성탄절 대체공휴일' };
+const HDFIX = ['01-01', '03-01', '05-01', '05-05', '06-06', '07-17', '08-15', '10-03', '10-09', '12-25'];
+const holiday = iso => iso.startsWith('2027') ? HD27[iso.slice(5)] : HDFIX.includes(iso.slice(5)) ? HD27[iso.slice(5)] : undefined;
+let FORCE = '';                                    // 가상 신호에서 고른 요일 ('' = 날짜대로)
+function dayOf(ms) { const k = ms + 324e5, d = new Date(k), day = d.getUTCDay(), name = holiday(d.toISOString().slice(0, 10)); return { sec: (k % 864e5) / 1000, name, day, date: d, t: FORCE || (name || !day ? 'h' : day === 6 ? 's' : 'w') }; }
+function planAt(id, ms) { const o = dayOf(ms), l = TT[o.t][id]; if (!l) return null; const s = l.find(s => o.sec >= s[0] && o.sec < s[1]); return s && { C: s[2], dirs: s[3], sec: o.sec, seg: o.t + s[0], alts: s[4], near: Math.min(o.sec - s[0], s[1] - o.sec) < 900 && s[0] > 0 }; }
+function ttState(C, greens, sec) {                 // 지금 신호와 남은 초
+  let red = 1e9; for (const [p, L] of greens) { const q = ((sec - p) % C + C) % C; if (q < L) return { s: 'go', left: L - q }; red = Math.min(red, C - q); } return { s: 'stop', left: red };
+}
+
+/* ---------- 신호: 실제 값과, 다음 주기 추정 ---------- */
+const DEF = { G: 25, C: 150 };                     // 아직 관측하지 못한 교차로에 쓰는 가정값(초)
+const kind = s => /Movement-Allowed$/i.test(s) ? 'go' : /clearance$/i.test(s) ? 'flash' : /^stop/i.test(s) ? 'stop' : null;
+function pickDir(c, dirs) {                        // 횡단보도 위치와 가장 가까운 방향의 보행신호
+  const k = Object.keys(dirs || {}); if (!k.length) return null;
+  if (k.length === 1 && c.near) return k[0];
+  // 신호 바로 옆 단일 횡단보도는 위치로 방향을 알 수 없어, 건너는 도로가 뻗은 방향으로 고른다
+  const off = (x, b) => { const q = (((DIRS.indexOf(x) * 45 - b) % 360) + 360) % 360; return Math.min(q, 360 - q); };
+  let b = null, d = 1e9; for (const x of k) { const q = c.near ? Math.min(off(x, c.axis), off(x, c.axis + 180)) : off(x, c.b); if (q < d) { d = q; b = x; } }
+  return d <= 50 ? b : null;
+}
+const learnt = o => { const G = o?.G || 0, F = o?.F || 0, R = o?.R || 0; return { G: G || DEF.G, F, C: G && R ? G + F + R : DEF.C, seen: !!(G && R) }; };
+function waitAt(m, tau, crossT) {                  // tau초 뒤 도착하면 기다릴 시간 → {w, src}
+  const C0 = DEF.C, R0 = C0 - DEF.G, unknown = { w: R0 * R0 / (2 * C0), src: 'none' };
+  if (!m || !m.s || m.left == null) return unknown;
+  if (m.tt) {                                      // 시간표가 있으면 그다음 초록불들까지 정확히 안다
+    const { C, greens, sec } = m.tt, src = m.ok ? 'live' : 'tt'; let w = 1e9;
+    for (const [p, L] of greens) { const q = ((sec + tau - p) % C + C) % C; w = Math.min(w, q <= Math.max(4, L - crossT) ? 0 : C - q); }
+    return { w, src };
+  }
+  const { G, F, C } = learnt(m.obs), need = m.obs?.F ? 0 : crossT;   // 점멸을 따로 알려주지 않으면 다 건널 만큼 남아야 출발
+  if (m.s === 'go' && tau <= m.left - need) return { w: 0, src: 'live' };
+  const next = m.s === 'stop' ? m.left : m.s === 'flash' ? m.left + Math.max(5, C - G - F) : m.left + Math.max(5, C - G);
+  if (tau <= next) return { w: next - tau, src: m.s === 'stop' ? 'live' : 'est' };
+  const p = (tau - next) % C; return { w: p <= Math.max(4, G - need) ? 0 : C - p, src: 'est' };
+}
+
+/* ---------- 도착 시각에 맞춰 신호 대기를 더하는 다익스트라 ---------- */
+function search(g, from, to, sp, sigOf, byLen, t0 = 0) {
+  const n = g.V.length, D = new Float64Array(n).fill(Infinity), E = new Array(n), Q = new Int32Array(n).fill(-1), done = new Uint8Array(n), hk = [], hn = [];
+  const push = (k, v) => { let i = hk.length; hk.push(k); hn.push(v); while (i) { const c = i - 1 >> 1; if (hk[c] <= k) break; hk[i] = hk[c]; hn[i] = hn[c]; i = c; } hk[i] = k; hn[i] = v; };
+  const pop = () => { const r = hn[0], k = hk.pop(), v = hn.pop(), m = hk.length; if (m) { let i = 0; for (; ;) { let c = 2 * i + 1; if (c >= m) break; if (c + 1 < m && hk[c + 1] < hk[c]) c++; if (hk[c] >= k) break; hk[i] = hk[c]; hn[i] = hn[c]; i = c; } hk[i] = k; hn[i] = v; } return r; };
+  D[from] = byLen ? 0 : t0; push(D[from], from);
+  while (hk.length) { const u = pop(); if (done[u]) continue; if (u === to) break; done[u] = 1;
+    for (const e of g.A[u]) { if (done[e.v] || e.x?.syn && !sigOf(e.x)) continue; const t = D[u] + (byLen ? e.L : legTime(e, D[u], sp, sigOf).t); if (t < D[e.v] - 1e-9) { D[e.v] = t; E[e.v] = e; Q[e.v] = u; push(t, e.v); } } }
+  if (from !== to && Q[to] < 0) return null;
+  const path = []; for (let v = to; v !== from; v = Q[v]) path.unshift({ u: Q[v], e: E[v] }); return path;
+}
+function legTime(e, tau, sp, sigOf) {
+  const walk = e.L / vOn(e, sp); let w = 0, src = '';
+  if (e.x && !e.go) { if (e.x.sig) ({ w, src } = waitAt(sigOf(e.x), tau, walk)); else return { t: LOOK.cross + walk, w: 0, walk, src, look: LOOK.cross }; }
+  const look = e.look || 0; return { t: w + walk + look, w, walk, src, look };
+}
+function cost(path, sp, sigOf, t0 = 0) { let t = t0, wait = 0, side = 0, len = 0, alley = 0, look = 0, nl = 0; const xs = []; for (const { e, u } of path) { const r = legTime(e, t, sp, sigOf); if (e.x && !e.go && e.x.sig) xs.push({ c: e.x, at: t, u, ...r }); t += r.t; wait += r.w; len += e.L; if (e.al) alley += r.walk; else side += r.walk; if (r.look) { look += r.look; nl++; } } return { t, wait, len, xs, alley, look, nl, side }; }
+
+const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const PLACES = [['국기원입구', 2207], ['논현역 사거리', 22203], ['신논현역(교보타워사거리)', 1424], ['강남역 사거리', 2978], ['영동시장', 2985], ['르메르디앙 호텔 앞', 3303], ['삼정호텔 앞', 3001], ['논현지구대', 34], ['힐탑호텔', 3309], ['파고타워 앞', 4568], ['서초초교', 3055], ['서초롯데캐슬아파트', 1375]].map(([nm, id]) => ({ nm, ...JBY.get(String(id)), nm }));
+
+/* V: 모의 이동 때만 켜는 시계(t)와 배속, W: 모의로 걷는 사람 */
+const V = { on: false, t: 0, rate: 10 }, W = { on: false, me: null }, CAMS = [], SEEN = {}, API = '../api/'; let HAS = {}, SCREEN = 'home';
+const askKeys = () => {}, main = document.querySelector('main');
+const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch {} return null; };
+const S = { from: PLACES[2], to: PLACES[3], pace: 3.7, pick: 'to', goal: 0, own: false };
+const SW = { gain: 20, hold: 10, keep: 30 };           // 길 바꾸기: 20초 이상 빠르고, 10초 넘게 그 상태이고, 바꾼 지 30초가 지났을 때만
+let pend = 0, swAt = 0, swGain = 0;
+let g = null, mode = 'check', skew = 0, best = null, busy = false, retryAt = 0, calls = 0, daily = 980, bulk = false, touched = Date.now(), lastErr = '';
+const nowMs = () => V.on ? V.t : Date.now() + skew, clk = () => V.on ? V.t : Date.now(), sp = () => S.pace / 3.6;
+
+/* ---------- 걷는 속도 ----------
+   느림 3.0, 보통 4.7, 빠름 6.2km/h: 바깥에서 걷는 속도를 모은 메타분석(Murtagh 외 2020, 초속 0.82·1.31·1.72m). 뛰기 9km/h는 가정값.
+   뛰기를 골라도 횡단보도, 계단, 역 안은 안전하게 빠른 걸음까지만 계산한다 */
+const CAP = 6.2 / 3.6, MID = 4.7 / 3.6, vOn = (e, v) => (e.x || e.st ? Math.min(v, CAP) : v) * (e.st ? .5 : 1);
+/* 자동: 길 안내를 켜고 걷는 동안 10초씩 속도를 재서 최근 8번으로 내 속도를 어림한다. 신호를 기다리며 선 시간은 뺀다. 잰 값은 이 기기에만 저장한다 */
+const PACE = { auto: false, L: (() => { try { return (JSON.parse(localStorage.getItem('gn-walk')) || []).filter(v => v > .5 && v < 1.95).slice(-8); } catch { return []; } })(), d: 0, t: 0, at: 0, buf: [], w: 2 };
+function paceEst() {                               // 잰 값들의 가운데값. 잰 횟수가 적을 때만 보통 걸음을 섞는다
+  const n = PACE.L.length; if (!n) return MID; const q = [...PACE.L].sort((a, b) => a - b), m = (q[n - 1 >> 1] + q[n >> 1]) / 2, w = PACE.w / n; return (MID * w + m * n) / (w + n);
+}
+function paceShow() {
+  const n = PACE.L.length, k = S.pace.toFixed(1); if (!$('pn')) return;
+  $('pn').textContent = !PACE.auto ? `시속 ${k}km${S.pace > 6.3 ? '. 횡단보도, 계단, 역 안은 걷는 속도로 계산합니다.' : ''}` : n ? `내 속도 시속 ${k}km (최근 ${n}번 잰 값)${n < 3 ? '. 아직 적어서 보통 걸음을 섞어 계산합니다.' : ''}` : '아직 잰 값이 없어 보통 걸음(시속 4.7km)으로 계산합니다. 길 안내를 켜고 걸으면 자동으로 맞춥니다.';
+}
+function setPace(v) { PACE.auto = v === 'auto'; S.pace = PACE.auto ? paceEst() * 3.6 : +v; best = null; mcKey = ''; exitAt = 0; paceShow(); }
+function paceAdd(v) {
+  const L = PACE.L, m = L.reduce((a, b) => a + b, 0) / (L.length || 1), p = L.at(-1), far = q => q > m * 1.3 ? 1 : q < m * .7 ? -1 : 0;
+  L.push(v); if (L.length > 3 && far(v) && far(p) === far(v)) { PACE.L = [p, v]; PACE.w = .5; }   // 걷다가 뛰는 것처럼 두 번 잇달아 크게 달라지면 새 속도로 갈아탄다
+  PACE.L = PACE.L.slice(-8); try { localStorage.setItem('gn-walk', JSON.stringify(PACE.L.map(q => +q.toFixed(2)))); } catch {}
+  if (PACE.auto) { S.pace = paceEst() * 3.6; mcKey = ''; } paceShow();
+}
+function paceFeed(x, y, acc, v, now) {             // v: GPS가 잰 속도(m/s). 없으면 20초 동안 옮겨 간 거리로 잰다
+  const dt = (now - PACE.at) / 1000; PACE.at = now; if (acc > 25 || dt <= 0 || dt > 5) { PACE.d = PACE.t = 0; PACE.buf = []; if (acc > 25 || dt <= 0) return; }
+  if (v != null) { PACE.buf = []; if (v < .5 || v > 4.5 || dt > 5) { PACE.d = PACE.t = 0; return; } PACE.d += v * dt; PACE.t += dt; if (PACE.t >= 10) { paceAdd(PACE.d / PACE.t); PACE.d = PACE.t = 0; } return; }
+  const B = PACE.buf; B.push({ x, y, t: now }); const a = B[0], T = (now - a.t) / 1000; if (T < 20) return; const c = B.find(q => q.t - a.t >= T * 500), h = (p, q) => Math.hypot(p.x - q.x, p.y - q.y) / ((q.t - p.t) / 1000 || 1), v1 = h(a, c), v2 = h(c, B.at(-1)), u = h(a, B.at(-1));
+  PACE.buf = [B.at(-1)]; if (u > .6 && u < 4.5 && Math.min(v1, v2) > Math.max(v1, v2) * .55) paceAdd(u);   // 중간에 서 있었거나 방향을 튼 구간은 버린다
+}
+
+let live = new Map(), OBS = (() => { try { return JSON.parse(localStorage.getItem('gn-obs2')) || {}; } catch { return {}; } })();
+let obsDirty = false;
+
+function ingest(id, v, at) {
+  const old = live.get(id), n = { t: v?.t || 0, at, dirs: {} };
+  for (const [d, x] of Object.entries(v?.dirs || {})) {
+    const k = kind(x.s), end = x.cs == null ? null : v.t + x.cs * 100, p = old?.dirs[d]; n.dirs[d] = { k, end };
+    if (!k || !p?.k || p.k === k || p.end == null || end == null || v.t - p.end > 20000 || v.t - p.end < -5000) continue;
+    const sec = (end - p.end) / 1000, key = { go: 'G', flash: 'F', stop: 'R' }[k], o = OBS[id + d] ??= {};   // 앞 신호가 끝난 때부터 이번 신호가 끝날 때까지 = 이번 신호의 길이
+    if (sec > 2 && sec < 300) { o[key] = o[key] ? Math.round((o[key] * .6 + sec * .4) * 10) / 10 : Math.round(sec * 10) / 10; obsDirty = true; }
+  }
+  live.set(id, n); check(id);
+}
+/* 시간표를 실제 신호와 맞춰 본다. 신호가 통째로 몇 초 밀려 있거나 그 시간대의 다른 시간표로 돌 수 있어, 후보마다 모든 방향이 똑같이 밀린 시간을 찾는다 */
+const CAL = new Map();
+function fitPlan(v, pl, C, dirs) {
+  const ds = []; for (const [d, x] of Object.entries(v.dirs)) { const g = dirs[d]; if (!g || !x.k || x.end == null) continue;
+    const left = (x.end - v.t) / 1000, go = x.k === 'go'; ds.push(g.map(([p, L]) => { const q = (((pl.sec + left - (go ? p + L : p)) % C) + C) % C; return q > C / 2 ? q - C : q; })); }
+  const far = (a, b) => { const q = (((a - b) % C) + C) % C; return Math.min(q, C - q); }; let b = null;
+  for (const o of ds[0] || []) { const e = Math.max(...ds.map(l => Math.min(...l.map(q => far(q, o))))); if (e <= 3 && (!b || Math.abs(o) < Math.abs(b.off))) b = { off: o, err: e }; }
+  return ds.length ? b || { off: 0, err: 99 } : null;
+}
+function check(id) {
+  const v = live.get(id), pl = v && planAt(id, v.t); if (!pl || V.on) return;
+  const cand = [[pl.C, pl.dirs], ...(pl.alts || [])].map(([C, dirs]) => ({ C, dirs, ...fitPlan(v, pl, C, dirs) })).filter(c => c.err != null); if (!cand.length) return;
+  const b = cand.reduce((a, c) => a.err > 3 || (c.err <= 3 && Math.abs(c.off) + 3 < Math.abs(a.off)) ? c : a), old = CAL.get(id);
+  // 많이 밀린 값은 다음 확인 때도 같아야 믿는다
+  const moved = old?.ok && old.seg === pl.seg && old.C === b.C && Math.abs(old.off) > 3 && Math.abs(old.off - b.off) > 4 && Math.abs(b.off) > 3;
+  CAL.set(id, { at: v.t, seg: pl.seg, C: b.C, dirs: b.dirs, off: b.off, err: b.err, ok: b.err <= 3 && !moved });
+}
+function plan(id, t) {                             // 실제 신호와 맞춰 본 결과까지 넣은 시간표
+  const pl = planAt(id, t), c = V.on ? null : CAL.get(id); if (!pl || !c || c.seg !== pl.seg) return pl;
+  if (!c.ok) return t - c.at < 900000 ? null : pl;
+  return t - c.at < 3.6e6 ? { ...pl, C: c.C, dirs: c.dirs, sec: pl.sec - c.off, ok: t - c.at < 900000 } : pl;
+}
+const dirsOf = id => Object.assign({}, plan(id, nowMs())?.dirs, live.get(id)?.dirs);
+function model(id, d, t = nowMs()) {                             // 지금 이 순간의 신호와 남은 시간
+  const pl = plan(id, t), g = pl?.dirs[d];
+  if (g) return { ...ttState(pl.C, g, pl.sec), id, d, tt: { C: pl.C, greens: g, sec: pl.sec }, ok: !!pl.ok, near: pl.near };
+  const v = live.get(id), x = v?.dirs[d]; if (!x) return null;
+  const obs = OBS[id + d], m = { s: x.k, left: null, obs, id, d, rolled: false }; const L = learnt(obs); if (!x.k || x.end == null || t - v.t > (L.seen ? 900000 : 180000)) return m;   // 주기를 알면 15분까지 이어서 추정
+  let left = (x.end - t) / 1000, k = x.k;
+  if (t < v.t && L.seen) { const R = L.C - L.G - L.F; if (k === 'go' && left > L.G + 1) { k = 'stop'; left -= L.G; } else if (k === 'stop' && left > R + 1) { k = L.F ? 'flash' : 'go'; left -= R; } }   // 영상처럼 지난 시각을 물으면 그 앞 신호일 수 있다
+  if (left < 0) { m.guess = !L.seen;   // 다음 값을 받기 전까지는 배운 주기로, 아직 모르면 기본 주기로 이어 간다
+    const seq = { go: L.F ? 'flash' : 'stop', flash: 'stop', stop: 'go' }, len = { go: L.G, flash: L.F, stop: L.C - L.G - L.F }; for (let i = 0; i < 40 && left < 0; i++) { k = seq[k]; left += len[k]; m.rolled = true; } }
+  m.s = k; m.left = Math.max(0, left); return m;
+}
+let memo = new Map();
+const sigOf = c => { if (memo.has(c.i)) return memo.get(c.i); const d = c.j && pickDir(c, dirsOf(c.j.id)), m = d ? model(c.j.id, d) : null; memo.set(c.i, m); return m; };
+const has = id => Object.keys(dirsOf(id)).length > 0, hasTT = id => !!planAt(id, nowMs());
+let need = new Set, open = null;
+function due() {
+  const t = nowMs(), a = S.from, b = S.to, D = Math.hypot(a.x - b.x, a.y - b.y) + 250, r = [], idle = Date.now() - touched > 600000;   // 10분 동안 조작이 없으면 천천히
+  for (const j of JS) {
+    const v = live.get(j.id), on = need.has(j.id) || open === j.id, near = Math.hypot(j.x - a.x, j.y - a.y) + Math.hypot(j.x - b.x, j.y - b.y) < D;
+    if (hasTT(j.id) && CAL.get(j.id)?.ok !== false) { if (on && (!v || Date.now() - v.at > (idle ? 1800000 : 300000))) r.push([1, j.id]); continue; }   // 시간표가 있으면 길 위에서만 5분에 한 번 맞춰 본다
+    if (!v) { if (on || near) r.push([on ? 0 : 2, j.id]); continue; }                       // 지금 고른 길 주변만 받는다
+    const age = (Date.now() - v.at) / 1000; if (!has(j.id)) continue;
+    const ended = Object.entries(v.dirs).some(([d, x]) => x.end && t > x.end + 1500 && !learnt(OBS[j.id + d]).seen);   // 주기를 배울 때만 신호가 바뀐 직후에 다시 확인
+    if (on ? age > (idle ? 300 : 60) || ended && !idle && age > 5 : age > 1800) r.push([on ? 1 : 3, j.id]);
+  }
+  if (bulk && JS.some(j => !hasTT(j.id))) { const last = Math.max(0, ...[...live.values()].map(v => v.at)); return Date.now() - last > (idle ? 300000 : 45000) || JS.some(j => !live.has(j.id)) ? JS.map(j => j.id) : []; }
+  return r.sort((x, y) => x[0] - y[0]).slice(0, 24).map(x => x[1]);
+}
+async function poll() {
+  if (V.on || mode !== 'on' || busy || document.hidden || Date.now() < retryAt) return;
+  const ids = due(); if (ids.length) await load(ids);
+}
+
+/* ---------- 신호 보완 시작 ----------
+   시간표와 7초 넘게 어긋난 교차로는 정해진 주기(C)를 믿지 않는다. 받아 온 남은 초에 맞추고, 그다음 신호는 방금 잰 실제 주기로 잇는다 */
+const IRR = new Map(), ENDS = new Map(), OFFBY = 7;   // IRR: 어긋난 교차로 {at, seg, ok}, ENDS: 교차로+방향+색마다 그 색이 끝난 시각들(ms)
+const irrOf = id => { const r = V.on ? null : IRR.get(id); return r && nowMs() - r.at < 900000 ? r : null; };
+const modC = (a, C) => { const q = ((a % C) + C) % C; return q > C / 2 ? q - C : q; };
+/* 실제로 잰 한 바퀴 시간(초). 이 교차로에서 잰 값이 없으면, 요즘 어긋난 다른 교차로에서 시간표보다 몇 배였는지를 쓴다 */
+function cycleOwn(id, C) {
+  const L = []; for (const [k, v] of ENDS) { if (k.split('|')[0] !== id) continue; for (let i = 1; i < v.length; i++) { const d = (v[i] - v[i - 1]) / 1000, n = Math.round(d / C); if (n < 1 || n > 3 || nowMs() - v[i] > 900000) continue; const c = d / n; if (Math.abs(c / C - 1) < .25) L.push([v[i], c]); } }
+  const a = L.sort((x, y) => y[0] - x[0]).slice(0, 4).map(x => x[1]).sort((x, y) => x - y); return a.length ? (a[a.length - 1 >> 1] + a[a.length >> 1]) / 2 : 0;
+}
+function cycleOf(id, C) {
+  const own = cycleOwn(id, C); if (own) return own; const r = []; for (const k of IRR.keys()) { const p = irrOf(k) && planAt(k, nowMs()), c = p && cycleOwn(k, p.C); if (c) r.push(c / p.C); }
+  r.sort((a, b) => a - b); return r.length ? C * r[r.length >> 1] : C;
+}
+/* 받아 온 값 하나(x)에 맞춘 신호. 그 색이 끝날 때까지는 받은 값 그대로이고, 그 뒤는 주기 C로 잇는다 */
+function anchored(id, d, x, at, g, C0, C, t) {
+  if (!g || !x?.k || x.k === 'flash' || x.end == null) return null; const go = x.k === 'go', r = C / C0; let G, pos;
+  if (g.length === 1) { const len = Math.max(g[0][1], go ? (x.end - at) / 1000 : 0); G = [[0, len]]; pos = go ? len : 0; }
+  else { G = g.map(([p, L]) => [p * r, L * r]); const pl = planAt(id, x.end), q = pl ? pl.sec * r : 0; let b = null; for (const [p, L] of G) { const e = go ? p + L : p, o = Math.abs(modC(q - e, C)); if (!b || o < b[0]) b = [o, e]; } pos = b[1]; }
+  const sec = pos + (t - x.end) / 1000; return { ...ttState(C, G, sec), id, d, tt: { C, greens: G, sec }, ok: true, near: false, known: (x.end - t) / 1000 };
+}
+/* 새로 받은 값이 앞서 받은 값(없으면 시간표)으로 예상한 것과 몇 초 다른가 */
+function judge(id, v) {
+  const t = v?.t, pl = t && planAt(id, t), old = live.get(id); if (!pl || V.on || old?.t === t) return; let worst = null;   // 서버가 저장해 둔 같은 값이면 다시 따지지 않는다
+  for (const [d, x] of Object.entries(v.dirs || {})) {
+    const k = kind(x.s), g = pl.dirs[d]; if (!g || !k || k === 'flash' || x.cs == null) continue; const end = t + x.cs * 100, go = k === 'go', p = old?.dirs[d], same = p?.end != null && p.k && t - old.t < 900000 && planAt(id, old.t)?.seg === pl.seg;
+    const m = same ? anchored(id, d, p, old.t, g, pl.C, pl.C, t) : plan(id, t)?.dirs[d] && { tt: { C: pl.C, greens: g, sec: plan(id, t).sec } }; if (!m) continue;
+    let b = 1e9; for (const [q, L] of m.tt.greens) b = Math.min(b, Math.abs(modC(m.tt.sec + x.cs / 10 - (go ? q + L : q), m.tt.C))); worst = Math.max(worst ?? 0, b);
+    const key = id + '|' + d + '|' + k, E = ENDS.get(key) || [], last = E.at(-1); if (last != null && Math.abs(end - last) < 40000) E[E.length - 1] = end; else E.push(end); ENDS.set(key, E.slice(-5));
+  }
+  if (worst == null) return; const r = IRR.get(id);
+  const s0 = TT[dayOf(t).t][id]?.find(s => pl.sec >= s[0] && pl.sec < s[1]) || [0, 0];   // 시간대가 바뀌기 5분 전부터 바뀐 뒤 7분까지는 새 시간표로 옮겨 가는 중이라 어긋나도 불규칙으로 보지 않는다
+  if (worst > OFFBY && !irrOf(id) && (s0[0] > 0 && pl.sec - s0[0] < 420 || s0[1] - pl.sec < 300)) return;
+  if (worst > OFFBY) IRR.set(id, { at: t, seg: pl.seg, ok: 0, by: worst }); else if (r && worst <= 3 && ++r.ok >= 3) IRR.delete(id); else if (r) r.at = t;   // 세 번 잇달아 예상대로면 다시 시간표를 쓴다
+}
+{ const model0 = model, wait0 = waitAt, ingest0 = ingest, plan0 = plan;
+  ingest = (id, v, at) => { judge(id, v); ingest0(id, v, at); };
+  plan = (id, t) => irrOf(id) ? planAt(id, t) : plan0(id, t);
+  model = (id, d, t = nowMs()) => {
+    const pl = planAt(id, t), v = live.get(id);
+    if (irrOf(id) && pl && v && t - v.t < 900000) { const m = anchored(id, d, v.dirs[d], v.t, pl.dirs[d], pl.C, cycleOf(id, pl.C), t); if (m) return m; }
+    const m = model0(id, d, t); if (!m?.tt || !pl) return m;
+    const k = TT[dayOf(t).t][id]?.find(s => pl.sec >= s[0] && pl.sec < s[1]), left = k ? k[1] - pl.sec : 1e9, t2 = t + left * 1000 + 50, n = left < 3600 ? planAt(id, t2) : null, g = n?.dirs[d];   // 걷는 동안 시간대가 바뀌면 바뀐 뒤의 시간표로 잇는다
+    if (g) m.next = { in: left, tt: { C: n.C, greens: g, sec: n.sec } }; return m;
+  };
+  waitAt = (m, tau, x) => {
+    const r = wait0(m, tau, x); if (m?.known != null) r.src = tau <= m.known ? 'live' : 'irr';
+    const n = m?.next; if (!n || tau + r.w < n.in) return r; const at = Math.max(tau, n.in), q = wait0({ ...m, ok: false, tt: n.tt }, at - n.in, x); return { w: at - tau + q.w, src: q.src };
+  }; }
+/* ---------- 신호 보완 끝 ---------- */
+/* 안내 중에 신호를 받는 때. 모두: 출발할 때, 닿기 90초 전, 그 밖에는 5분에 한 번. 어긋난 곳: 더해서 닿기 5분 전부터 받아 온 남은 초가 끝날 때마다, 그리고 닿기 15초 전 */
+const CHK = new Map(), URG = new Set(), TOLD = new Set();
+function navDue() {
+  const t = nowMs(), r = [], seen = new Set();
+  for (const x of lastX) {
+    const j = x.c.j, A = x.at; if (!j || seen.has(j.id)) continue; seen.add(j.id); const id = j.id, v = live.get(id), age = v ? (Date.now() - v.at) / 1000 : 1e9; if (age < 5) continue;
+    let c = CHK.get(id), go = false; if (!c || A > 150 && c.a) { go = !c && age > 60; c = { a: 0, b: 0 }; CHK.set(id, c); }
+    if (!hasTT(id)) { if (!v || Object.keys(v.dirs).length && age > 60) r.push(id); continue; }
+    const irr = irrOf(id), q = v?.dirs[sigOf(x.c)?.d], ended = q?.end != null ? t > q.end + 1200 : age > 30;
+    if (A <= 90 && !c.a) { c.a = 1; go ||= age > 30; } if (irr && A <= 15 && !c.b) { c.b = 1; go = true; }
+    if (go || age > 300 || irr && A <= 300 && ended) { URG.add(id); r.push(id); }
+  }
+  return r.slice(0, 24);
+}
+{ const due0 = due; due = () => { if (!NAV.on) return due0(); return bulk ? due0() : navDue(); }; }
+const askAs = i => { if (URG.delete(i)) return '!!'; return hasTT(i) && CAL.get(i)?.ok !== false && !irrOf(i) ? '' : '!'; };
+async function load(ids) {
+  busy = true;
+  try {
+    const r = await (await fetch(API + 'signals?ids=' + ids.map(i => i + askAs(i)))).json();
+    if (V.on) { busy = false; return; }
+    if (r.now) skew = r.now - Date.now(); bulk = !!r.bulk; lastErr = r.error?.message || '';
+    if (Object.keys(r.items || {}).some(id => !live.has(id) && !TT.w[id])) best = null;
+    for (const id of Object.keys(r.items || {})) ingest(id, r.items[id], Date.now());
+    const odd = lastX.find(x => x.c.j && irrOf(x.c.j.id) && !TOLD.has(x.c.j.id)); if (odd) { TOLD.add(odd.c.j.id); toast(`${odd.c.j.nm} 신호가 평소와 달라요. 신호등을 꼭 보고 건너세요.`, 5000); }
+    if (r.error) { if (/key/.test(r.error.code)) mode = 'key'; else retryAt = Date.now() + (r.error.code === 'limit' ? 60000 : 10000); }
+    if (obsDirty) { obsDirty = false; store('gn-obs2', JSON.stringify(OBS)); }
+  } catch { lastErr = '서버와 연결이 끊겼습니다.'; retryAt = Date.now() + 15000; }
+  busy = false; tick();
+}
+
+/* ---------- 아이콘과 공통 조각 ---------- */
+const ICON = { back: 'M15 5l-7 7 7 7', close: 'M5 5l14 14M19 5L5 19', star: 'M12 2l3.2 6.5 7.2 1-5.2 5.1 1.2 7.1L12 18.4l-6.4 3.3 1.2-7.1-5.2-5.1 7.2-1Z', map: 'M12 22S4 14 4 9a8 8 0 1116 0q0 5-8 13ZM15 9a3 3 0 11-6 0 3 3 0 016 0', go: 'M3 10L21 3l-7 18-3-8Z', swap: 'M7 20V4L3 8m4-4 4 4m6-4v16l4-4m-4 4-4-4', edit: 'M4 16l13-13 4 4L8 20l-5 1Z', trash: 'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7', play: 'M6 4l13 8-13 8Z' };
+const icon = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[n]}"/></svg>`;
+let toastT; function toast(t, ms = 2600) { clearTimeout(toastT); $('toast').textContent = t; $('toast').style.bottom = $('panel').hidden ? main.clientHeight - $('mid').offsetHeight + 92 + 'px' : ''; $('toast').hidden = false; toastT = setTimeout(() => { $('toast').hidden = true; }, ms); }
+const box = $('box');
+function pop2(h, p, rows, form) { box.innerHTML = `<h3>${esc(h)}</h3>${p ? `<p>${esc(p)}</p>` : ''}${form || ''}` + rows.map(([t, , c], i) => `<button type="button" class="${c || ''}" data-i="${i}">${esc(t)}</button>`).join(''); box.onclick = e => { const i = e.target.closest('[data-i]')?.dataset.i; if (i != null) { const f = rows[i][1]; if (f?.() !== false) box.close(); } else if (e.target === box) box.close(); }; if (!box.open) box.showModal(); }
+const hm = ms => { const d = new Date(ms + 324e5); return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0'); };
+
+/* ---------- 지도: 그림 타일 없이 OpenStreetMap의 길과 건물을 직접 그린다 ---------- */
+const map = L.map('map', { zoomControl: false, preferCanvas: true, maxBounds: [[ZONE.s - .014, ZONE.w - .016], [ZONE.n + .014, ZONE.e + .016]], maxBoundsViscosity: 1, zoomSnap: .1, minZoom: 14, maxZoom: 19 });
+const mcx = lo => (lo + 180) / 360, mcy = la => { const s = Math.sin(la * Math.PI / 180); return .5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI); };
+const shape = (s, k) => { const v = s.split(' ').map(Number), n = v.length / 2, P = new Float64Array(n * 2), B = [9, 9, -9, -9]; let x = 0, y = 0; for (let i = 0; i < n; i++) { x += v[i * 2]; y += v[i * 2 + 1]; const X = P[i * 2] = mcx(127.02 + x / 2e5), Y = P[i * 2 + 1] = mcy(37.49 + y / 2e5); B[0] = Math.min(B[0], X); B[1] = Math.min(B[1], Y); B[2] = Math.max(B[2], X); B[3] = Math.max(B[3], Y); } return { k, P, B }; };
+const AREAS = SHAPES.split(';').map(s => shape(s.slice(2), s[0])), LINES2 = ROADS.split(';').map(s => { const [h, v] = s.split('|'), o = shape(v, h[0]); o.w = +h.slice(1); return o; });
+const TREES = []; { const hit = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 2; i < P.length; j = i, i += 2) if (P[i + 1] > y !== P[j + 1] > y && x < (P[j] - P[i]) * (y - P[i + 1]) / (P[j + 1] - P[i + 1]) + P[i]) c = !c; return c; }, d = 5.2e-7; let r = 7; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647 - .5;
+  for (const a of AREAS) if (a.k === 'g') for (let x = a.B[0] + d / 2; x < a.B[2]; x += d) for (let y = a.B[1] + d / 2; y < a.B[3]; y += d) { const X = x + rnd() * d * .7, Y = y + rnd() * d * .7; if (hit(a.P, X, Y)) TREES.push([X, Y, .8 + rnd() * .5]); } }
+const Base = L.GridLayer.extend({ createTile(c) {
+  const q = Math.min(3, (devicePixelRatio || 1) * 1.4), t = document.createElement('canvas'), x = t.getContext('2d'), N = 2 ** c.z, K = 256 * N, m = N * 256 / 31784000; t.width = t.height = 256 * q; x.scale(q, q);   // m: 1미터가 몇 픽셀인지 (강남 위도)
+  const U = c.x / N, W0 = c.y / N, E = 1 / N, pad = 30 * m / K, see = o => o.B[2] > U - pad && o.B[0] < U + E + pad && o.B[3] > W0 - pad && o.B[1] < W0 + E + pad;
+  const path = o => { const P = o.P; x.moveTo((P[0] - U) * K, (P[1] - W0) * K); for (let i = 2; i < P.length; i += 2) x.lineTo((P[i] - U) * K, (P[i + 1] - W0) * K); };
+  const fill = (k, c1, c2) => { x.beginPath(); for (const o of AREAS) if (o.k === k && see(o)) { path(o); x.closePath(); } x.fillStyle = c1; x.fill('nonzero'); if (c2) { x.strokeStyle = c2; x.lineWidth = 1; x.stroke(); } };
+  const draw2 = (k, col, add, dash, mul = 1, cap = 'round') => { x.strokeStyle = col; x.lineCap = cap; x.lineJoin = 'round'; x.setLineDash(dash || []); const by = new Map; for (const o of LINES2) if (o.k === k && see(o)) { if (!by.has(o.w)) by.set(o.w, []); by.get(o.w).push(o); } for (const [w, l] of by) { x.beginPath(); l.forEach(path); x.lineWidth = Math.max(.8, (w * mul + add) * m); x.stroke(); } x.setLineDash([]); };
+  x.fillStyle = '#eef0f4'; x.fillRect(0, 0, 256, 256); fill('g', '#d3efde'); fill('w', '#cfe3f7');
+  draw2('A', '#fff', 11); draw2('B', '#fff', 1); draw2('C', '#fff', 0); if (c.z > 15) draw2('D', '#ffffffb0', 0);
+  draw2('A', '#d2dae5', 0);
+  if (c.z > 15) draw2('A', '#ffffffd9', .35, [3.2 * m, 2.6 * m], 0, 'butt');
+  if (c.z > 15) { draw2('X', '#d2dae5', .6, null, 1, 'butt'); draw2('X', '#fff', 0, [.9 * m, .8 * m], 1, 'butt'); }
+  fill('b', '#dfe4eb', '#d3dae4');
+  if (c.z > 15) for (const [X, Y, s] of TREES) { const a = (X - U) * K, b = (Y - W0) * K, r = 3.6 * m * s; if (a < -9 || b < -9 || a > 265 || b > 265) continue; x.fillStyle = '#94d3b2'; x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); x.fillStyle = '#a8e0be'; x.beginPath(); x.arc(a - r * .25, b - r * .25, r * .76, 0, 7); x.fill(); }
+  return t; } });
+new Base({ minZoom: 13, maxZoom: 19, keepBuffer: 1, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, 서울특별시 공공데이터' }).addTo(map); map.attributionControl.setPrefix(false);
+L.polygon([[[37, 126.5], [38, 126.5], [38, 127.5], [37, 127.5]], [[ZONE.s, ZONE.w], [ZONE.n, ZONE.w], [ZONE.n, ZONE.e], [ZONE.s, ZONE.e]]], { stroke: false, fillColor: '#eef0f4', fillOpacity: .62, interactive: false }).addTo(map);
+map.createPane('names').style.cssText = 'z-index:350;pointer-events:none';
+const far = () => $('map').classList.toggle('far', map.getZoom() < 16); map.on('zoomend', far);
+const altB = L.polyline([], { color: '#fff', weight: 11, interactive: false }).addTo(map), altL = L.polyline([], { color: '#8795ab', weight: 6.5, interactive: false }).addTo(map);   // 후보 길은 파란 길 아래에 회색으로
+const routeB = L.polyline([], { color: '#fff', weight: 14, interactive: false }).addTo(map), line = L.polyline([], { color: '#275cff', weight: 9, interactive: false }).addTo(map);
+const see = () => { const b = line.getBounds(), h = $('mid').offsetHeight; if (b.isValid()) map.fitBounds(b, { paddingTopLeft: [46, Math.min(165, Math.max(100, h * .4))], paddingBottomRight: [46, Math.min(62, h * .16)], maxZoom: 17.6, animate: false }); };
+const homeView = () => map.setView(toLL(S.from.x, S.from.y), 16.2, { animate: false });
+map.setView([37.504, 127.0255], 16, { animate: false });
+for (const [t, la, lo, r, k] of LABELS) L.marker([la, lo], { pane: 'names', interactive: false, keyboard: false, icon: L.divIcon({ className: 'nm ' + k, html: `<span style="--r:${r}deg">${esc(t)}</span>` }) }).addTo(map);
+const pins = {}, dots = new Map(), HUE = { go: '#08824a', stop: '#cf2424', flash: '#b85a00' };
+const KN = { go: '초록불', flash: '초록 점멸', stop: '빨간불' };
+
+let tapped = null;
+map.on('click', e => {
+  const { lat, lng } = e.latlng, x = px(lng), y = py(lat); if (!g || !inZone(lat, lng)) return;
+  if (SCREEN === 'trip') { if (NAV.on) navTap(x, y); return; } if (g.snap(x, y).d > 80) return toast('길에서 너무 먼 곳이에요');
+  tapped = { nm: '지도에서 고른 곳', x, y, own: true }; pop.setLatLng(e.latlng).setContent('<div class="pk"><button type="button" data-p="from">출발</button><button type="button" data-p="to">도착</button></div>').openOn(map);
+});
+$('map').addEventListener('click', e => { const k = e.target.dataset?.p; if (!k || !tapped) return; map.closePopup(); set(k, tapped); if (k === 'to' && SCREEN !== 'setup') show('setup'); });
+function popup(j) {
+  const t = Object.keys(dirsOf(j.id)), v = live.get(j.id), c = CAL.get(j.id); let s = `<b>${esc(j.nm)}</b>`;
+  if (!t.length) return s + '<br>보행신호 기록이 없습니다.';
+  s += `<table>${DIRS.filter(d => t.includes(d)).map(d => { const m = model(j.id, d) || {}; return `<tr><td>${DN[d]}</td><td class="${m.s || ''}">${KN[m.s] || '알 수 없음'}</td><td>${m.left == null ? '시간 없음' : Math.ceil(m.left) + '초'}${m.rolled ? ' (추정)' : ''}${!V.on && SEEN[j.id] === d ? ' CCTV 확인' : ''}</td></tr>`; }).join('')}</table>`;
+  const ago = v ? Math.round((nowMs() - v.t) / 1000) : 0;
+  return s + (V.on ? '가상 신호' : !c ? '시간표로 계산 (실제 신호와 아직 맞춰 보지 않음)' : c.ok ? `${tm(ago)} 전 실제 신호와 맞춰 봄 (${Math.abs(c.off) > 3 ? `시간표보다 ${Math.abs(c.off).toFixed(0)}초 ${c.off > 0 ? '늦어' : '빨라'} 그만큼 맞춤` : `차이 ${Math.max(Math.abs(c.off), c.err).toFixed(1)}초`})` : `시간표와 달라 실제 신호만 씀 (${tm(ago)} 전)`);
+}
+function showJ(j) { open = j.id; pop.setLatLng([j.la, j.lo]).setContent(popup(j)).openOn(map); }
+const STAS = [['논현', 37.51086, 127.02152], ['신논현', 37.50405, 127.02475], ['강남', 37.49770, 127.02778]].map(([st, la, lo]) => { const w = 34 + st.length * 15; return { st, w, ll: [la, lo], m: L.marker([la, lo], { title: `${st}역으로 가기`, alt: `${st}역으로 가기`, bubblingMouseEvents: false, zIndexOffset: 600, icon: L.divIcon({ className: 'sta', html: st + '역', iconSize: [w, 34], iconAnchor: [w + 8, 17] }) }) }; });
+
+for (const s of STAS) s.m.on('click', () => { if (SCREEN !== 'trip') goStn(s.st); });
+
+/* 모든 신호의 남은 초를 지도에 항상 보여 준다. 멀리서 보면 교차로마다 하나로, 확대하면 횡단보도마다 */
+const chipL = new Map(), DW = { nt: '북', ne: '북동', et: '동', se: '남동', st: '남', sw: '남서', wt: '서', nw: '북서' };
+let spotsC = null, man = null; const NL = { me: null, ring: null };
+function chips(route, big) {
+  const near = map.getZoom() >= 16.5, want = [], on = new Set(route.filter(x => x.c.j).map(x => x.c.j.id)), num = m => m.left == null ? '–' : Math.max(0, Math.ceil(m.left)), close = (a, b) => a.j === b.j && Math.hypot(a.x - b.x, a.y - b.y) < 24;
+  if (near) {
+    if (!spotsC) { spotsC = []; for (const c of g.C) if (c.j && !spotsC.some(o => close(o, c))) spotsC.push(c); }
+    for (const c of spotsC) { const m = sigOf(c); if (m?.s && !(big && close(big, c))) want.push({ k: 'c' + c.i, ll: toLL(c.x, c.y), j: c.j, r: route.some(x => close(x.c, c)), h: `<span class="${m.s}">${num(m)}</span>` }); }
+  } else for (const j of JS) {
+    if (big?.j === j) continue; const G = new Map(); for (const d of DIRS) if (dirsOf(j.id)[d]) { const m = model(j.id, d); if (!m?.s) continue; const k = m.s + num(m); if (!G.has(k)) G.set(k, { m, d: [] }); G.get(k).d.push(DW[d]); }
+    if (G.size) want.push({ k: 'j' + j.id, ll: [j.la, j.lo], j, r: on.has(j.id), n: G.size, wide: G.size > 1 && [...G.values()].some(x => x.d.join('').length > 2), h: [...G.values()].map(({ m, d }) => `<span class="${m.s}">${G.size > 1 ? `<i>${d.join('')}</i>` : ''}${num(m)}</span>`).join('') });
+  }
+  const B = [], key = new Set, sz = map.getSize(), P = ll => map.latLngToContainerPoint(ll);
+  for (const k of ['from', 'to']) if (pins[k] && map.hasLayer(pins[k])) { const p = P(pins[k].getLatLng()); B.push(k === 'to' ? [p.x - 18, p.y - 46, p.x + 18, p.y] : [p.x - 24, p.y - 24, p.x + 24, p.y + 24]); }
+  for (const o of [man, NL.me]) if (o) { const p = P(o.getLatLng()); B.push([p.x - 24, p.y - 24, p.x + 24, p.y + 24]); }
+  if (big) { const p = P(toLL(big.x, big.y)); B.push([p.x - 70, p.y - 62, p.x + 70, p.y + 8]); }
+  if (ride) for (const e of EXITS[ride.l.st]) { const p = P([e.la, e.lo]); B.push([p.x - 12, p.y - 12, p.x + 12, p.y + 12]); }
+  for (const s of STAS) if (map.hasLayer(s.m)) { const p = P(s.ll); B.push([p.x - s.w - 8, p.y - 17, p.x - 8, p.y + 17]); }
+  for (const w of want.sort((a, b) => (b.r || 0) - (a.r || 0) || (b.n || 1) - (a.n || 1))) {
+    const p = P(w.ll); if (p.x < -60 || p.y < -60 || p.x > sz.x + 60 || p.y > sz.y + 60) continue;
+    const X = near || !(w.n > 1) ? 46 : w.wide ? 104 : 76, H = 22 * (w.n || 1), Q = [[10, -H / 2], [-X - 10, -H / 2], [-X / 2, 9], [-X / 2, -H - 9], [-X - 8, 6], [10, -H - 6], [10, 6], [-X - 8, -H - 6]], ok = Q.find(([x, y]) => !B.some(b => p.x + x < b[2] && p.x + x + X > b[0] && p.y + y < b[3] && p.y + y + H > b[1]));
+    if (!ok && near) continue; const [ax, ay] = ok || Q[0]; B.push([p.x + ax, p.y + ay, p.x + ax + X, p.y + ay + H]); key.add(w.k);
+    let c = chipL.get(w.k); const a = [ax, ay, X, H].join(); if (c?.a !== a) { c?.m.remove(); c = { a, m: L.marker(w.ll, { bubblingMouseEvents: false, keyboard: false, zIndexOffset: 100, icon: L.divIcon({ className: 'chip', html: '', iconSize: [X, H], iconAnchor: [-ax, -ay] }) }).addTo(map).on('click', () => showJ(w.j)) }; chipL.set(w.k, c); }
+    const el = c.m.getElement(); if (el.innerHTML !== w.h) el.innerHTML = w.h; el.classList.toggle('r', !!w.r);
+  }
+  for (const [k, c] of chipL) if (!key.has(k)) { c.m.remove(); chipL.delete(k); }
+}
+/* 다음에 건널 횡단보도: 큰 말풍선으로 남은 초와 그다음 초록불까지 남은 초를 보여 준다 */
+const WALK = '<svg viewBox="0 0 24 32" fill="currentColor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="15" cy="4" r="3"/><path d="M13 11L10 18" stroke-width="6"/><path d="M3 16L6 11L12 9.5L17 14.5L22 16" fill="none" stroke-width="3.2"/><path d="M10 18L8 24L3 29M11 18L17 22L20 29" stroke-width="4" fill="none"/></svg>', STOPM = '<svg viewBox="0 0 24 32" fill="currentColor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4" r="3"/><rect x="8" y="9" width="8" height="11" rx="2"/><path d="M5 19V12Q5 9 9 9H15Q19 9 19 12V19" fill="none" stroke-width="2.8"/><path d="M9.6 18V29M14.4 18V29" stroke-width="3.8"/></svg>';
+let sigM = null;
+function later(m) { let t = m.left + .6; if (m.s !== 'go') while (t < 400 && waitAt(m, t, 0).w <= 0) t += 1; const w = waitAt(m, t, 0); return w.src === 'none' || t >= 400 ? null : Math.round(t + w.w); }   // 초록불이면 다음 초록불, 빨간불이면 이번 말고 그다음 초록불
+function bubble(x) {
+  const c = x?.c; if (!c) { sigM?.remove(); sigM = null; return; }
+  const m = sigOf(c), ll = toLL(c.x, c.y); sigM ||= L.marker(ll, { interactive: false, keyboard: false, zIndexOffset: 3500, icon: L.divIcon({ className: 'sig', html: '' }) }).addTo(map); sigM.setLatLng(ll);
+  const s = m?.s, n = s && m.left != null ? Math.max(0, Math.ceil(m.left)) : null, nx = n == null ? null : later(m), word = { go: '초록불', stop: '빨간불', flash: '초록불 깜박임' }[s], h = n == null ? '<div><span style="color:#fff;font-size:13px;font-weight:650">신호 정보 없음</span></div><i class="flash"></i>' : `<div class="${s}" role="img" aria-label="${word} ${n}초 남음">${s === 'stop' ? STOPM : WALK}<strong>${n}</strong>${nx ? `<em><small>${s === 'stop' ? '그다음 초록' : '다음 초록'}</small>${nx}</em>` : ''}</div>${x.at <= 4 ? '' : `<i class="${s}"></i>`}`;
+  const el = sigM.getElement(); if (el.innerHTML !== h) el.innerHTML = h;
+}
+map.on('zoomend moveend', () => { if (g) { memo = new Map(); chips(lastX, lastBig); } });
+let lastX = [], lastBig = null;
+const pop = L.popup({ autoPan: false }); map.on('popupclose', () => { open = null; });
+for (const j of JS) dots.set(j.id, L.circleMarker([j.la, j.lo], { radius: 4, weight: 2, color: '#7b8290', fillColor: '#fff', fillOpacity: 1, bubblingMouseEvents: false }).addTo(map).on('click', () => showJ(j)));
+const draw = p => p.length ? [g.V[p[0].u], ...p.map(x => g.V[x.e.v])].map(q => toLL(q.x, q.y)) : [];
+
+for (const d of dots.values()) d.setStyle({ color: '#aeb9ca', radius: 4 });
+
+/* ---------- 지하철 ---------- */
+const EXITS = {
+  논현: '1 37.51104 127.02166;2 37.51071 127.02172;3 37.50985 127.02217;4 37.50962 127.02180;5 37.51057 127.02128;6 37.51086 127.02108;7 37.51115 127.02101;8 37.51159 127.02084;9 37.51165 127.02128;10 37.51129 127.02145',
+  신논현: '1 37.50440 127.02400;2 37.50465 127.02417;3 37.50472 127.02463;4 37.50463 127.02522;5 37.50419 127.02489;6 37.50310 127.02541;7 37.50295 127.02502;8 37.50404 127.02445;9 37.50411 127.02398',
+  강남: '1 37.49805 127.02863;2 37.49719 127.02811;3 37.49667 127.02848;4 37.49549 127.02907;5 37.49536 127.02862;6 37.49653 127.02805;7 37.49710 127.02772;8 37.49755 127.02707;9 37.49800 127.02690;10 37.49863 127.02702;11 37.49873 127.02741;12 37.49842 127.02854' };
+for (const k in EXITS) EXITS[k] = EXITS[k].split(';').map(s => { const [n, la, lo] = s.split(' '); return { n, x: px(+lo), y: py(+la), la: +la, lo: +lo, out: !inZone(+la, +lo) }; });   // out: 지도 구역 밖
+const FL = 6.6, W9 = /개화|김포공항|당산|가양|사평|고속터미널/, E9 = /중앙보훈|종합운동장|언주|선정릉|삼성중앙|봉은사/;
+const LINES = [
+  { st: '강남', ln: '2호선', sid: '1002', fl: 2, dep: 12, at: [37.49793, 127.02760], gap: 300, dirs: [['역삼·잠실 방면', /외선|역삼방면/], ['교대·사당 방면', /내선|교대방면/]] },
+  { st: '강남', ln: '신분당선', sid: '1077', fl: 4, at: [37.49711, 127.02797], gap: 480, dirs: [['신논현·신사 방면', /신사|신논현/], ['양재·광교 방면', /광교|양재|정자/]] },
+  { st: '신논현', ln: '9호선', sid: '1009', fl: 4, at: [37.50455, 127.02460], gap: 360, dirs: [['고속터미널·김포공항 방면', W9], ['언주·종합운동장 방면', E9]] },
+  { st: '신논현', ln: '신분당선', sid: '1077', fl: 5, at: [37.50356, 127.02490], gap: 480, dirs: [['논현·신사 방면', /신사|논현방면/], ['강남·광교 방면', /광교|강남방면|정자/]] },
+  { st: '논현', ln: '7호선', sid: '1007', fl: 3, at: [37.51112, 127.02149], gap: 360, dirs: [['학동·장암 방면', /장암|도봉산|학동|건대입구|수락산/], ['반포·온수 방면', /온수|석남|반포|부평|신풍/]] },
+  { st: '논현', ln: '신분당선', sid: '1077', fl: 4, at: [37.51061, 127.02155], gap: 480, dirs: [['신사 방면', /신사/], ['신논현·광교 방면', /광교|신논현|정자/]] } ]
+  .map(l => ({ ...l, rough: l.dep == null, dep: l.dep ?? l.fl * FL, x: px(l.at[1]), y: py(l.at[0]) }));
+/* 걷기 1.2m/s: 서울교통공사가 환승 소요시간에 쓰는 기준. 계단은 1초에 0.24m씩 내려감: 신도림역 계단 실측(29도, 0.44m/s)에서 계산.
+   계단을 내려가는 동안 앞으로도 가므로(깊이의 1.8배) 그만큼 평지 거리에서 뺀다. 지하 통로는 직선보다 1.2배 돌아간다고 가정, 개찰구 5초는 가정 */
+/* 직접 잰 시간(초)을 여기에 넣으면 계산값 대신 쓴다. 예: '강남 2호선 10': 95 */
+const MEAS = {};
+const ACC = { walk: 1.2, down: .24, run: 1.8, bend: 1.2, gate: 5 };
+const access = (l, e, v = sp()) => { const r = Math.min(v, CAP) / MID, k = MEAS[`${l.st} ${l.ln} ${e.n}`], m = Math.max(0, Math.hypot(l.x - e.x, l.y - e.y) * ACC.bend - l.dep * ACC.run), down = l.dep / ACC.down / r, flat = m / ACC.walk / r; return { flat, down, m, t: k ?? flat + down + ACC.gate, how: k != null ? '실측' : l.rough ? '예측' : '계산' }; };
+let ride = null, TR = { at: 0, list: [], err: '', busy: false }, exitAt = 0, mcKey = '', mcRes = null;
+function setRide(i, k = 0) { stopWalk(); ride = { l: LINES[i], i, k, rows: [], fix: null }; TR = { at: 0, list: [], err: '', busy: false }; exitAt = 0; mcKey = ''; dirs(); loadTrains(); }
+function dropRide() { if (ride) { ride = null; exitPins(); } }
+function dirs() { $('rd').innerHTML = ride.l.dirs.map((d, k) => `<label><input type="radio" name="rdir" value="${k}"${k === ride.k ? ' checked' : ''}>${d[0]}</label>`).join(''); document.querySelectorAll('[name=rdir]').forEach(e => e.onchange = () => { ride.k = +e.value; mcKey = ''; tick(); }); }
+function pickExit(at, now) {                              // 모든 출구를 비교해 (걷기 + 신호 대기 + 내려가기)가 가장 짧은 출구를 고른다
+  if (!ride || W.on || ride.ex && !now && Date.now() - exitAt < 5000) return; exitAt = Date.now();
+  const a = at ? at.v : g.snap(S.from.x, S.from.y).v, t0 = at ? at.t : 0, P0 = at ? g.V[a] : S.from, was = ride.ex, rows = [];
+  for (const e of EXITS[ride.l.st]) { const c = access(ride.l, e); let w = null, far = 0;
+    if (!e.out) { const s = g.snap(e.x, e.y), p = search(g, a, s.v, sp(), sigOf, false, t0); far = s.d / sp(); if (p) w = cost(p, sp(), sigOf, t0).t + far; }
+    const guess = w == null; if (guess) w = Math.hypot(P0.x - e.x, P0.y - e.y) * 1.3 / sp() + 45;   // 지도 밖 출구: 직선거리의 1.3배 + 신호 한 번(45초)으로 예측
+    rows.push({ e, c, w, far, guess, t: w + c.t }); }
+  rows.sort((p, q) => p.t - q.t); ride.rows = rows; const ok = rows.filter(o => !o.guess), cur = ok.find(o => o.e === ride.ex); ride.top = ok[0] || null;
+  let b = ok.find(o => o.e === ride.fix) || ok[0]; if (!b) { ride.ex = null; exitPins(); return; }
+  if (!ride.fix && cur && cur.t - b.t < (now ? 5 : 15)) b = cur;   // 15초 넘게 빨라질 때만 출구를 바꾼다
+  ride.acc = b.c; ride.far = b.far; if (ride.ex !== b.e) { ride.ex = b.e; best = null; S.to = { nm: `${ride.l.st}역 ${b.e.n}번 출구`, x: b.e.x, y: b.e.y, own: true, ride: true }; picks(); if (at && was && !now) navSay(`${b.e.n}번 출구로 바꿨습니다`, '지금 위치에서는 이 출구가 더 빠릅니다.', 1); } exitPins();
+}
+const useExit = n => { const o = ride?.rows.find(o => o.e.n === n); if (!o || o.guess) return; stopWalk(); ride.fix = o.e === ride.top?.e ? null : o.e; ride.ex = null; exitAt = 0; mcKey = ''; tick(); poll(); };
+$('eb').onclick = e => { const n = e.target.closest('button')?.dataset.e; if (n) useExit(n); };
+$('ea').onclick = () => { if (!ride) return; stopWalk(); ride.fix = null; ride.ex = null; exitAt = 0; tick(); poll(); };
+const exitL = new Map();
+function exitPins() {
+  const want = ride ? EXITS[ride.l.st] : []; for (const [e, m] of exitL) if (!want.includes(e)) { m.remove(); exitL.delete(e); }
+  for (const e of want) { let m = exitL.get(e); if (!m) { m = L.marker([e.la, e.lo], { title: `${e.n}번 출구`, alt: `${e.n}번 출구`, bubblingMouseEvents: false, zIndexOffset: 400, icon: L.divIcon({ className: 'exit' + (e.out ? ' out' : ''), html: e.n, iconSize: [24, 24] }) }).addTo(map).on('click', () => useExit(e.n)); exitL.set(e, m); } m.getElement()?.classList.toggle('on', ride.ex === e); }
+}
+function exitShow() {
+  $('exs').hidden = !ride || !ride.rows.length; if ($('exs').hidden) return; const l = ride.l, top = ride.top, now = ride.rows.find(o => o.e === ride.ex), last = ride.rows.filter(o => !o.guess).at(-1);
+  $('eh').textContent = `${l.st}역 출구별 시간`; $('en').textContent = !top ? '' : (ride.fix ? `${ride.ex.n}번 출구를 직접 골랐습니다. 가장 빠른 곳은 ${top.e.n}번입니다.` : `${ride.ex.n}번 출구가 가장 빠릅니다.`) + (last && last !== top && !ride.fix ? ` 가장 느린 ${last.e.n}번보다 ${tm(last.t - now.t)} 빠릅니다.` : '');
+  const html = ride.rows.map(o => `<tr class="${o.e === ride.ex ? 'on' : ''}"><td>${o.guess ? `${o.e.n}번` : `<button type="button" data-e="${o.e.n}">${o.e.n}번</button>`}${o === top ? ' <em>추천</em>' : ''}</td><td>${tm(o.w)}${o.guess ? '<small>예측</small>' : ''}</td><td>${tm(o.c.t)}<small>${o.c.how}</small></td><td>${tm(o.t)}</td></tr>`).join('');
+  if ($('eb').innerHTML !== html) $('eb').innerHTML = html; $('ea').hidden = !ride.fix;
+}
+
+async function loadTrains() {
+  if (!ride || V.on || TR.busy || mode !== 'on' && mode !== 'key') return; const r0 = ride, T0 = TR; TR.busy = true;
+  try { const r = await (await fetch(API + 'subway?station=' + encodeURIComponent(ride.l.st))).json(); if (ride === r0 && TR === T0) { const d = Date.now() - (r.now || Date.now()); TR.list = (r.trains || []).map(t => ({ ...t, at: t.at + d, made: t.made + d })); TR.err = r.error?.code || ''; TR.at = Date.now(); } } catch { T0.err = 'network'; T0.at = Date.now(); }
+  T0.busy = false; mcKey = '';
+}
+setInterval(() => { if (ride && !document.hidden && Date.now() - TR.at > (/key/.test(TR.err) ? 600000 : 30000)) loadTrains(); }, 2000);
+const goes = (t, l, k) => l.dirs[k][1].test(t.ud + ' ' + t.to) && !l.dirs[1 - k][1].test(t.ud);
+function nextTrains(now, until, k = ride.k) {                         // {at 도착 시각, sd 오차(초), src: live 실시간 / est 간격으로 추정 / sim 가상}
+  const l = ride.l, out = [];
+  if (!V.on && !/key/.test(TR.err) && mode !== 'off') {
+    for (const t of TR.list) { if (t.line !== l.sid || !goes(t, l, k) || l.local && /급행/.test(t.kind + t.to) || t.at < now - 15000) continue; out.push({ at: t.at, sd: (t.rough ? 45 : 15) + Math.min(60, (now - t.made) / 1000 * .1), src: 'live', no: t.no, loc: t.loc, nm: t.to.split(' - ')[0].trim(), ex: /급행/.test(t.kind), last: t.last }); }
+    out.sort((a, b) => a.at - b.at); if (!out.length) return out;
+    const g0 = out.length > 1 ? Math.max(120, (out.at(-1).at - out[0].at) / 1000 / (out.length - 1)) : l.gap; if (!out.some(t => t.last)) for (let i = 1; i < 20 && (out.length < 4 || out.at(-2).at < until); i++) out.push({ at: out.at(-1).at + g0 * 1000, sd: Math.min(180, 60 + 30 * i), src: 'est', nm: '그다음 열차' });
+    return out;
+  }
+  const P = l.gap * 1000, off = (l.sid * 37 + k * 131 + l.st.length * 71) % l.gap * 1000; for (let i = 0; i < 20 && (i < 4 || out.at(-2).at < until); i++) { const n = Math.ceil((now - 15000 - off) / P) + i; out.push({ at: n * P + off, sd: 20, src: 'sim', no: 's' + n, nm: '가상 열차' }); } return out;
+}
+/* 400번 걸어 보기(몬테카를로 시뮬레이션): 걷는 속도, 신호 대기, 내려가는 시간을 조금씩 바꾼다. 늘 같은 난수를 써서 숫자가 까닭 없이 흔들리지 않게 한다 */
+const rng = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+function arrivals(path, v, t0, acc, rough) {
+  const u = rng(7), nz = () => Math.sqrt(-2 * Math.log(u() || 1e-9)) * Math.cos(6.28318 * u()), out = [], R0 = DEF.C - DEF.G, J = { live: 2, tt: 4, est: 12, irr: 18 };
+  for (let i = 0; i < 400; i++) {
+    const f = Math.max(.4, 1 + nz() * swing()), jit = nz(); let t = t0;
+    for (const { e } of path) {
+      const walk = e.L / vOn(e, v * f); if (!e.x || e.go) { t += walk + (e.look || 0); continue; } if (!e.x.sig) { t += LOOK.cross + walk; continue; }
+      const q = waitAt(sigOf(e.x), t, walk); t += walk + (q.src === 'none' ? (u() < R0 / DEF.C ? u() * R0 : 0) : J[q.src] ? waitAt(sigOf(e.x), Math.max(0, t + jit * J[q.src]), walk).w : q.w);
+    }
+    out.push(t + acc / f * Math.max(.5, 1 + nz() * (rough ? .25 : .15)));
+  }
+  return out;
+}
+const DWELL = 20;                                  // 가정값(초): 열차가 서서 문을 열고 있는 시간
+function chance(ar, tr, now) { const u = rng(11); let n = 0; for (const a of ar) { const z = Math.sqrt(-2 * Math.log(u() || 1e-9)) * Math.cos(6.28318 * u()); if (a <= (tr.at - now) / 1000 + DWELL - 3 + z * tr.sd) n++; } return n / ar.length; }
+const pct = p => p >= .995 ? '99% 이상' : p < .01 ? '1% 미만' : Math.round(p * 100) + '%', pcol = p => p >= .8 ? 'var(--go)' : p >= .4 ? 'var(--wait)' : 'var(--stop)';
+
+const RAILSIM = false;                             // 가상 열차는 보여 주지 않는다
+/* ---------- 지도 위의 열차: 도착정보로 어림한 위치 ----------
+   선로와 정차 위치: OpenStreetMap(2027-01-01). 좌표는 (위도-37.48, 경도-127)을 백만 배 한 값.
+   도착정보에는 열차 좌표가 없어, '도착까지 남은 시간'을 선로 위 거리로 바꾼다. 역 사이 90초, 정차 30초는 가정값 */
+const RAIL = Object.fromEntries(Object.entries({     // 선로 방향 = LINES의 dirs[0] 방향
+  1002: ['#00a84d', '12447 9770,12848 11115,13526 13234,13938 14600,14272 15759,14659 16974,14916 17848,15409 19434,15795 20687,16280 22255,16750 23822,17900 27608,20790 36916,21207 38360', '교대 13938 14600,강남 17900 27608,역삼 20790 36916'],
+  1077: ['#d4003b', '3758 34639,4378 34042,4688 33819,5863 33266,8209 32114,11262 30641,14395 29193,14635 29082,17112 27935,17491 27752,17567 27716,17745 27630,19640 26716,19812 26635,20400 26355,23554 24873,25008 24164,29282 22123,30597 21515,33157 20314,34600 19898,35516 19647,35728 19588,37472 19050', '양재 3758 34639,강남 17112 27935,신논현 23554 24873,논현 30597 21515,신사 35728 19588'],
+  1009: ['#bdb092', '28720 38522,28637 38285,27412 34096,27272 33634,26821 32150,26621 31420,26563 31215,26190 29998,26125 29786,25981 29356,25942 29240,25821 28882,25452 27678,24999 26196,24492 24537,24371 24153,24379 24162,24200 23566,24070 23118,23957 22728,23883 22474,23677 21809,23563 21432,23469 21119,23328 20597,23196 20106,23132 19831,23126 19790,23083 19531,23052 18992,23065 18094,23135 17679,23275 17220,23408 16879,23882 16008,24121 15570,24352 15079,24446 14874,24547 14639,24618 14441,24785 13982,26235 9996', '언주 27272 33634,신논현 24550 24600,사평 24295 15140'],
+  1007: ['#747f00', '27162 9394,27341 9553,27487 9719,27595 9873,27670 10004,27730 10156,28186 11619,29453 15893,31131 21477,33970 30733,33991 30802,35410 35360', '반포 28186 11619,논현 31131 21477,학동 33970 30733'] }).map(([id, [c, t, st]]) => {
+  const at = q => { const [a, o] = q.split(' ').slice(-2).map(Number); return { x: px(127 + o / 1e6), y: py(37.48 + a / 1e6) }; }, P = t.split(',').map(at); P[0].s = 0;
+  for (let i = 1; i < P.length; i++) P[i].s = P[i - 1].s + Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y);
+  const near = q => { let b = 1e9, s = 0; for (let i = 1; i < P.length; i++) { const A = P[i - 1], B = P[i], dx = B.x - A.x, dy = B.y - A.y, f = Math.max(0, Math.min(1, ((q.x - A.x) * dx + (q.y - A.y) * dy) / (dx * dx + dy * dy || 1))), d = Math.hypot(A.x + dx * f - q.x, A.y + dy * f - q.y); if (d < b) { b = d; s = A.s + (B.s - A.s) * f; } } return s; };
+  const r = { c, P, stops: st.split(',').map(q => ({ n: q.split(' ')[0], s: near(at(q)) })), in: [1e9, -1e9] };
+  for (let s = 0; s <= P.at(-1).s; s += 5) { const q = railAt(r, s), [la, lo] = toLL(q.x, q.y); if (inZone(la, lo)) { r.in[0] = Math.min(r.in[0], s); r.in[1] = Math.max(r.in[1], s); } }   // 우리 지도 안에 들어오는 구간
+  return [id, r]; }));
+function railAt(r, s) { const P = r.P; let i = 1; while (i < P.length - 1 && P[i].s < s) i++; const A = P[i - 1], B = P[i], f = Math.max(0, Math.min(1, (s - A.s) / (B.s - A.s || 1))); return { x: A.x + (B.x - A.x) * f, y: A.y + (B.y - A.y) * f, b: bearing(B.x - A.x, B.y - A.y) }; }
+const RUN = 90, STAY = 30;
+function railPos(r, st, k, tau) {                  // tau초 뒤 st역에 도착할 열차가 지금 선로의 어디쯤인지 (k: 0 선로 방향, 1 반대). 아는 역보다 멀면 null
+  const d = k ? -1 : 1, S = r.stops; let j = S.findIndex(o => o.n === st); const mix = (a, b, u) => a + (b - a) * u * u * (3 - 2 * u);   // 천천히 출발해 천천히 멈춘다
+  if (tau < 0) { tau += STAY; if (tau >= 0) return S[j].s; const n = S[j + d]; return n && -tau < RUN ? mix(S[j].s, n.s, -tau / RUN) : null; }
+  for (; ;) { const p = S[j - d]; if (!p) return null; if (tau <= RUN) return mix(p.s, S[j].s, (RUN - tau) / RUN); if (tau <= RUN + STAY) return p.s; tau -= RUN + STAY; j -= d; }
+}
+const RT = new Map(), trainKey = (t, k) => (t.no || '@' + Math.round(t.at / 60000)) + '|' + k;
+/* 탈 열차를 정한다. 아직 실시간 목록에 없는 열차(추정)면 시각만 따로 적어 둔다 */
+function markMine(m) { ride.mine = !m ? null : m.src === 'est' ? 'est|' + ride.k : trainKey(m, ride.k); ride.est = m?.src === 'est' ? m.at : 0; }
+let railT = null, railAtMs = 0, railSrc = '';
+function railClear() { for (const t of RT.values()) t.m?.remove(); RT.clear(); railT?.remove(); railT = null; railSrc = ''; }
+function railSync(now) {                           // 새 도착정보를 열차마다 이어 붙인다
+  const l = ride.l, live = !V.on && !/key/.test(TR.err) && mode !== 'off', src = live ? 'L' + TR.at : RAILSIM ? 'S' + Math.floor(now / 5000) : 'X'; if (src === railSrc) return; railSrc = src; const seen = new Set;
+  for (const k of [0, 1]) for (const t of live ? TR.list.filter(t => t.line === l.sid && goes(t, l, k)) : RAILSIM ? nextTrains(now, now, k).slice(0, 2) : []) {
+    const id = trainKey(t, k), o = RT.get(id) || { k, sh: t.at }; seen.add(id); RT.set(id, Object.assign(o, { at: t.at, rough: !!t.rough, sim: !live, nm: (t.nm || String(t.to || '').split(' - ')[0]).trim(), loc: t.loc || '' })); }
+  for (const [id, o] of RT) if (!seen.has(id) && !o.est && (o.at - now > 20000 || o.sim !== !live)) { o.m?.remove(); RT.delete(id); }   // 떠난 열차는 지도를 벗어날 때까지 남긴다
+}
+/* 열차 그림: 위에서 내려다본 3량 전동차. 둥근 앞머리와 전조등이 가는 방향을 본다 */
+const TRAIN = b => `<svg viewBox="0 0 60 60" aria-hidden="true"><g transform="rotate(${b} 30 30)"><rect class="h" x="24" y="4" width="12" height="52" rx="6"/><path class="j" d="M27.5 20h5v20h-5z"/><path class="b" d="M24 20.5v-9.5c0-5 2.5-8 6-8s6 3 6 8v9.5a1.2 1.2 0 0 1-1.2 1.2h-9.6a1.2 1.2 0 0 1-1.2-1.2z"/><rect class="b" x="24" y="23.2" width="12" height="15.6" rx="1.4"/><path class="b" d="M24 41.5a1.2 1.2 0 0 1 1.2-1.2h9.6a1.2 1.2 0 0 1 1.2 1.2v11.5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4z"/><path class="g" d="M26 11.5c0-3.5 1.6-5.5 4-5.5s4 2 4 5.5c-2.6-1-5.4-1-8 0z"/><circle class="l" cx="27.2" cy="5.6" r="1"/><circle class="l" cx="32.8" cy="5.6" r="1"/><path class="s" d="M25.3 13.5h1.3v6.5h-1.3zM33.4 13.5h1.3v6.5h-1.3zM25.3 25h1.3v12h-1.3zM33.4 25h1.3v12h-1.3zM25.3 42h1.3v10.5h-1.3zM33.4 42h1.3v10.5h-1.3z"/><path class="g" opacity=".55" d="M28.3 15h3.4v3.5h-3.4zM28.3 27h3.4v3h-3.4zM28.3 32.5h3.4v3h-3.4zM28.3 44.5h3.4v3.5h-3.4z"/></g></svg>`;
+function railInfo(o) { const now = nowMs() - (V.on ? 0 : skew), s = Math.round((o.at - now) / 1000); return `${o === RT.get(ride?.mine) ? '<b>내가 탈 열차</b><br>' : ''}<b>${esc(ride?.l.ln || '')} ${esc(o.nm)}</b><br>${s > 0 ? `${o.rough ? '약 ' : ''}${tm(s)} 뒤 ${esc(ride?.l.st || '')}역 도착` : '도착했거나 떠난 열차'}${o.edge ? '<br>아직 지도 밖에 있습니다.' : ''}${o.loc && !o.sim ? `<br>도착정보의 현재 위치: ${esc(o.loc)}` : ''}<br>${o.est ? '아직 실시간 정보에 없어, 앞 열차와의 간격으로 어림한 열차입니다.' : o.sim ? '만들어 낸 가상 열차입니다.' : '지도 위 위치는 남은 시간으로 어림한 것입니다.'}`; }
+function railDraw() {
+  if (!g || !ride) { if (railT || RT.size) railClear(); return; } const l = ride.l, r = RAIL[l.sid], now = nowMs() - (V.on ? 0 : skew), dt = Math.min(2, (Date.now() - railAtMs) / 1000); railAtMs = Date.now();
+  if (railT?.sid !== l.sid + l.st) { railClear(); railT = L.polyline(r.P.map(p => toLL(p.x, p.y)), { color: r.c, weight: 5, opacity: .7, dashArray: '9 7', interactive: false }).addTo(map); railT.bringToBack(); railT.sid = l.sid + l.st; }
+  railSync(now); { const id = 'est|' + ride.k; for (const [i, o] of RT) if (o.est && i !== ride.mine) { o.m?.remove(); RT.delete(i); } if (ride.mine === id && ride.est) RT.set(id, Object.assign(RT.get(id) || { k: ride.k, sh: ride.est, est: true, nm: '아직 안 잡힌 열차', loc: '' }, { at: ride.est, rough: true })); }
+  const first = [...RT].filter(([, o]) => o.k === ride.k && o.at > now).sort((a, b) => a[1].at - b[1].at)[0]?.[0];
+  for (const [id, o] of RT) {
+    o.sh = Math.abs(o.at - o.sh) > 90000 ? o.at : o.sh + (o.at - o.sh) * (1 - Math.exp(-dt / 3));   // 새 값과 어긋나도 순간이동하지 않고 3초쯤에 걸쳐 맞춘다
+    const tau = (o.sh - now) / 1000, mine = id === ride.mine; let s = railPos(r, l.st, o.k, tau), edge = false;
+    if (s == null || s < r.in[0] || s > r.in[1]) { if (tau > 0 && (mine || id === first)) { s = r.in[o.k]; edge = true; } else { o.m?.remove(); o.m = null; if (tau < -STAY) RT.delete(id); continue; } }   // 지도 밖에서 오는 열차는 들어올 자리에 남은 시간만 적는다
+    const q = railAt(r, s), ll = toLL(q.x, q.y);
+    const html = `<div role="img" aria-label="${mine ? '내가 탈 열차' : '열차'}">${TRAIN(Math.round((q.b + (o.k ? 180 : 0)) / 5) * 5)}</div>`;
+    if (!o.m) { o.m = L.marker(ll, { keyboard: false, bubblingMouseEvents: false, icon: L.divIcon({ className: 'tn', html: '', iconSize: [0, 0] }) }).addTo(map).bindPopup(() => railInfo(o), { autoPan: false }); }
+    const el = o.m.getElement(); o.m.setLatLng(ll).setZIndexOffset(mine ? 4500 : 4000); if (o.html !== html || !el.firstChild) { o.html = html; el.innerHTML = html; el.style.setProperty('--c', r.c); }
+    el.classList.toggle('mine', mine); el.classList.toggle('back', !mine && o.k !== ride.k); el.classList.toggle('out', edge); o.edge = edge;
+    const p = map.latLngToContainerPoint(ll); el.style.pointerEvents = STAS.some(s => { const b = s.box?.(map.latLngToContainerPoint(s.ll)); return b && p.x > b[0] - 20 && p.x < b[2] + 20 && p.y > b[1] - 20 && p.y < b[3] + 20; }) ? 'none' : '';   // 역 버튼 위를 지날 때는 버튼이 눌리게 한다
+  }
+}
+setInterval(() => { if (!document.hidden) railDraw(); }, 200);
+
+
+/* ---------- 계산과 표시 ---------- */
+const tm = s => { s = Math.max(0, Math.round(s)); return s < 60 ? s + '초' : Math.floor(s / 60) + '분' + (s % 60 ? ' ' + s % 60 + '초' : ''); };
+const same = (a, b) => a.length === b.length && a.every((x, i) => x.e === b[i].e);
+function set(k, p) { if (k === 'from') navStop(); if (k === 'to') dropRide(); else exitAt = 0, ride && (ride.ex = null); const o = k === 'from' ? 'to' : 'from'; if (!p.own && S[o].nm === p.nm) S[o] = S[k]; S[k] = p; stopWalk(); picks(); tick(); poll(); }
+function picks() {
+  for (const k of ['from', 'to']) {
+    $(k).innerHTML = (k === 'to' ? `<optgroup label="지하철 타러 가기 (가장 빠른 출구로)">${LINES.map((l, i) => `<option value="L${i}">${l.st}역 ${l.ln}</option>`).join('')}</optgroup><optgroup label="걸어서 가기">` : '') + (S[k].own && !S[k].ride ? `<option value="-1">${esc(S[k].nm)}</option>` : '') + PLACES.map((p, i) => `<option value="${i}">${p.nm}</option>`).join('') + (k === 'to' ? '</optgroup>' : ''); $(k).value = k === 'to' && ride ? 'L' + ride.i : PLACES.indexOf(S[k]);
+    const ll = toLL(S[k].x, S[k].y); if (pins[k]) pins[k].setLatLng(ll); else pins[k] = L.marker(ll, { interactive: false, keyboard: false, zIndexOffset: 500, icon: L.divIcon({ className: 'pin' + (k === 'to' ? ' d' : ''), html: k === 'to' ? '도착' : '출발', iconSize: [48, 30], iconAnchor: [24, 40] }) }).addTo(map);
+  }
+}
+
+const PN = { w: '평일', s: '토요일', h: '휴일' };
+function dayLine() { const o = dayOf(nowMs()), d = o.date, x = o.t === 'h' && o.sec >= 31200 && o.sec < 40200;
+  $('dy').textContent = (FORCE ? '' : `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일(${'일월화수목금토'[o.day]})${o.name ? ' ' + o.name : ''}, `) + `${PN[o.t]} 시간표 사용 중` + (x ? (V.on ? '. 11시 10분까지는 9곳이 날마다 조금 다르게 돌아 한 가지만 보여 줍니다' : '. 11시 10분까지는 9곳이 날마다 달라 실제 신호로 맞춥니다') : ''); }
+
+function picks() {                                 // 출발은 파란 화살표, 도착은 빨간 핀
+  for (const k of ['from', 'to']) { const ll = toLL(S[k].x, S[k].y); pins[k] ||= L.marker(ll, { interactive: false, keyboard: false, zIndexOffset: k === 'to' ? 1500 : 1400, icon: k === 'to' ? L.divIcon({ className: 'drop', html: '<svg width="36" height="46" viewBox="-18 -44 36 46"><path fill="#ff5264" stroke="#fff" stroke-width="2" d="M0 0Q-17-16-17-26a17 17 0 1 1 34 0Q17-16 0 0Z"/><circle cy="-26" r="6" fill="#fff"/></svg>', iconSize: [36, 46], iconAnchor: [18, 44] }) : L.divIcon({ className: 'man', html: '', iconSize: [42, 42] }) }); pins[k].setLatLng(ll); }
+  pinShow(); $('hf').textContent = S.from.nm; $('ht').textContent = ride ? `${ride.l.st}역${ride.ex ? ` ${ride.ex.n}번 출구` : ''}` : S.to.nm; $('hc').innerHTML = icon('map') + esc(S.from.nm); mark();
+}
+function pinShow() { const a = !(NAV.on && NAV.c) && !W.on, b = SCREEN === 'setup' || SCREEN === 'trip'; for (const [k, v] of [['from', a], ['to', b]]) if (pins[k] && map.hasLayer(pins[k]) !== v) v ? pins[k].addTo(map) : pins[k].remove(); for (const s of STAS) { const v2 = !b || ride?.l.st !== s.st; if (map.hasLayer(s.m) !== v2) v2 ? s.m.addTo(map) : s.m.remove(); } for (const m of exitL.values()) m.setOpacity(b ? 1 : 0); }
+const SRC = { tt: '시간표로 계산', live: '실제 신호와 맞춰 봄', est: '다음 주기 추정', irr: '평소와 달라 실제로 잰 주기로 계산', none: '신호 정보 없음, 평균 대기' };
+let arr = null;
+/* 후보 길: 지금 경로의 횡단보도를 하나씩 막고 다시 찾아, 다른 횡단보도로 건너는 길을 최대 2개 고른다.
+   신호가 바뀔 때마다 후보가 달라지지 않게 기다리는 시간은 평균으로 치고, 지금 경로보다 90초 넘게 더 걸리는 길은 뺀다 */
+const ALT = { max: 2, more: 90, key: '', P: [] };
+function alts(a, b) {
+  const xk = P => P.filter(x => x.e.x && !x.e.go).map(x => x.e.x.i).join(), key = [a, b, S.pace, xk(best)].join('|'); if (ALT.key === key) return ALT.P; ALT.key = key;
+  const avg = c => sigOf(c) && {}, v = sp(), base = cost(best, v, avg).t, seen = new Set([xk(best)]), out = [];
+  for (const c of new Set(best.filter(x => x.e.x).map(x => x.e.x))) {
+    const A = g.A.slice(); for (let u = 0; u < A.length; u++) if (A[u].some(e => e.x === c)) A[u] = A[u].filter(e => e.x !== c);
+    const P = search({ V: g.V, A }, a, b, v, avg); if (!P || seen.has(xk(P))) continue; seen.add(xk(P)); const t = cost(P, v, avg).t; if (t <= base + ALT.more) out.push({ P, t });
+  }
+  return ALT.P = out.sort((p, q) => p.t - q.t).slice(0, ALT.max).map(o => o.P);
+}
+function altShow(Ps) {                             // 파란 길과 겹치지 않는 부분만 그린다
+  const k = x => Math.min(x.u, x.e.v) + '-' + Math.max(x.u, x.e.v), on = new Set((Ps.length ? best : []).map(k)), R = [];
+  for (const P of Ps) { let run = []; for (const x of [...P, null]) { if (x && !on.has(k(x))) { on.add(k(x)); run.push(x); } else if (run.length) { R.push(draw(run)); run = []; } } }
+  altB.setLatLngs(R); altL.setLatLngs(R);
+}
+/* 이동 속도 막대의 색: 누르기 전에 속도마다 제때 닿을(또는 지금 보이는 열차를 탈) 확률을 미리 계산해 칠한다. 초록 = 여유, 빨강 = 늦음 */
+const HEAT = { at: 0, key: '' };
+const heatCol = p => { const [x, y, k] = p < .5 ? [[255, 158, 165], [244, 243, 246], p * 2] : [[244, 243, 246], [142, 226, 180], p * 2 - 1]; return `rgb(${x.map((q, i) => Math.round(q + (y[i] - q) * k)).join()})`; };
+function heat(a, b, t0) {
+  const tr = arr?.train, v0 = sp(), auto = paceEst(), key = [a, b, S.goal, S.pace, auto.toFixed(2), ride?.i, ride?.k, ride?.ex?.n, tr?.at].join(); if (HEAT.key === key && Date.now() - HEAT.at < 3000) return; HEAT.key = key; HEAT.at = Date.now();
+  const lo = paceOf('3.0') / 3.6, hi = paceOf('6.2') / 3.6, now = nowMs(), R0 = now - (V.on ? 0 : skew);
+  const ps = [lo, (lo + auto) / 2, auto, (auto + hi) / 2, hi].map(v => { const P = search(g, a, b, v, sigOf, false, t0); if (!P) return 0; const A = arrivals(P, v, t0, ride?.ex ? access(ride.l, ride.ex, v).t + ride.far * v0 / v : 0, !!ride?.l.rough); return tr ? chance(A, tr, R0) : A.filter(t => now + t * 1000 <= S.goal).length / A.length; });
+  const bg = `linear-gradient(90deg,${ps.flatMap((p, i) => (i < 4 ? [0, .25, .5, .75] : [0]).map(k => `${heatCol(p + ((ps[i + 1] ?? p) - p) * k)} ${16 + (i + k) * 17}%`)).join()})`;   // 사이 색도 직접 넣어, 빨강과 초록이 섞여 누렇게 되지 않게 한다
+  document.querySelectorAll('.pace').forEach(n => { n.style.background = bg; [...n.children].forEach((e, i) => { const t = `${PACES[i][1]}, ${tr ? '열차 탈 확률' : '정시 도착 확률'} ${pct(ps[i * 2])}`; e.setAttribute('aria-label', t); e.title = t; }); }); HEAT.ps = ps;
+}
+function tick() {
+  if (!g) return; memo = new Map(); dayLine(); pinShow();
+  if (SCREEN === 'home') { bubble(null); line.setLatLngs([]); routeB.setLatLngs([]); altShow([]); lastX = []; lastBig = null; chips([]); const on = [...CAL.values()].filter(c => c.ok && nowMs() - c.at < 900000).length; $('demo').textContent = mode === 'on' && on ? `실시간 확인 ${on}곳` : ''; if (open) pop.setContent(popup(JBY.get(open))); return; }
+  const wk = W.on, at = !wk && NAV.on && NAV.c ? navAt() : null, nv = !!at, ev = wk || nv ? navWatch(wk ? W.me.rem : at.t) : null, old = ev && { P: best, ex: ride?.ex, acc: ride?.acc ? ride.acc.t + ride.far : 0 }; pickExit(at, !!ev); if (ev) mcKey = '';
+  const a = wk ? (W.me.e ? W.me.e.v : W.me.v) : nv ? at.v : g.snap(S.from.x, S.from.y).v, b = g.snap(S.to.x, S.to.y).v, t0 = wk ? W.me.rem : nv ? at.t : 0, N = search(g, a, b, sp(), sigOf, false, t0);
+  if (!N) { $('eta').textContent = '길 없음'; $('left').textContent = '갈 수 있는 길이 없습니다'; line.setLatLngs([]); routeB.setLatLngs([]); altShow([]); chips([]); bubble(null); return; }
+  const cn = cost(N, sp(), sigOf, t0);
+  if (!best || best[0]?.u !== N[0]?.u || best.at(-1)?.e.v !== N.at(-1)?.e.v || best.some(x => x.e.x?.syn && !sigOf(x.e.x))) { best = N; pend = swAt = 0; }
+  let ca = cost(best, sp(), sigOf, t0); const gain = ca.t - cn.t, unsure = [...ca.xs, ...cn.xs].some(x => sigOf(x.c)?.guess);
+  if (ev) { const stay = cost(old.P, sp(), sigOf, t0).t + old.acc; if (!same(best, N) && gain >= 5) { best = N; ca = cn; swAt = clk(); } pend = 0; navMissed(ev, stay - ca.t - (ride?.acc ? ride.acc.t + ride.far : 0), same(best, old.P), old.ex !== ride?.ex && ride?.ex, ca); }
+  else if (same(best, N) || gain < SW.gain) pend = 0;
+  else if (!unsure) { pend ||= clk(); if (clk() - pend >= SW.hold * 1000 && clk() - swAt >= SW.keep * 1000) { best = N; ca = cn; swAt = clk(); pend = 0; if (nv || wk) navSay('더 빠른 길로 바꿨습니다', `신호가 바뀌어 ${tm(gain)} 빠릅니다.`, 1); } }
+  if (wk) W.me.path = best; if (NAV.man) NL.pan = Date.now();
+  need = new Set(ca.xs.filter(x => x.c.j).map(x => x.c.j.id));
+  result(ca, t0); heat(a, b, t0); navShow(ca, t0);
+  if (SCREEN === 'trip') { const nx = ca.xs[0], m0 = nx && nx.at <= 8 && sigOf(nx.c); $('nl').className = NAV.done || !m0?.s || m0.left == null ? '' : nx.w < 1 && m0.s === 'go' ? 'go' : 'stop'; }
+  const P = [...(wk ? [place(W.me)] : nv ? [toLL(NAV.p.x, NAV.p.y)] : []), ...draw(best)]; line.setLatLngs(P); routeB.setLatLngs(P); altShow(alts(a, b));
+  lastX = ca.xs; lastBig = ca.xs[0]?.c || null; bubble(ca.xs[0]); chips(lastX, lastBig); if (open) pop.setContent(popup(JBY.get(open)));
+  if (SH.full) details(ca, t0);
+}
+/* 도착 시각과 확률: 400번 걸어 보고(arrivals), 목표 시간 안에 닿은 비율을 낸다. 실시간 열차가 있으면 그 열차를 탈 확률로 바꾼다 */
+function result(ca, t0) {
+  const now = nowMs(), acc = ride?.ex ? ride.acc.t + ride.far : 0, key = [ride?.i, ride?.k, ride?.ex?.n, S.pace, S.goal, Math.floor(now / 2000), TR.at, W.on, best.length].join();
+  if (arr?.key !== key) { const A = arrivals(best, sp(), t0, acc, !!ride?.l.rough), R0 = now - (V.on ? 0 : skew), T = ride?.ex && !V.on && mode !== 'off' && !TR.err && TR.list.length ? nextTrains(R0, R0 + Math.max(...A) * 1000).filter(t => t.src !== 'sim') : []; for (const t of T) { t.p = chance(A, t, R0); t.in = (t.at - R0) / 1000; } arr = { key, T, mid: [...A].sort((p, q) => p - q)[200], A }; }
+  const { T, mid, A } = arr, train = T.find(t => t.p >= .5) || T.find(t => t.p >= .2), end = now + mid * 1000;
+  if (!S.own && SCREEN === 'setup') { S.goal = Math.ceil((end + 45000) / 60000) * 60000; S.own = true; $('gin').value = hm(S.goal); }   // 목표 시간은 경로를 고를 때 한 번만 정하고, 그 뒤에는 저절로 바꾸지 않는다
+  const p = train ? train.p : A.filter(t => now + t * 1000 <= S.goal).length / A.length, col = p >= .8 ? '#275cff' : p >= .4 ? '#d27a00' : '#d1344a';
+  arr.train = train; if (ride) markMine(T.find(t => t.p >= .5));
+  $('eta').textContent = hm(end); $('es').textContent = ride ? '승강장 도착' : '도착 예정'; $('left').textContent = `${Math.max(1, Math.round(mid / 60))}분 남음 · ${Math.round(ca.len / 10) * 10}m${ca.xs.length ? ` · 신호 ${ca.xs.length}곳` : ''}`;
+  $('goal').textContent = train ? `탈 열차 ${hm(now + train.in * 1000)} · ${tm(train.in)} 뒤` : `목표 도착 ${hm(S.goal)}`; $('pl').textContent = train ? '열차 탈 확률' : '정시 도착 확률';
+  /* 빠른 걸음으로도 10%가 안 되면 숫자 대신 불가능이라고 쓴다: 낮은 확률을 보고 무리하게 뛰다 다치지 않게 */
+  const no = !train && pick === '6.2' && p < .1; $('prob').textContent = no ? '불가능' : p >= .995 ? '99%+' : p < .01 ? '1%↓' : Math.round(p * 100) + '%'; $('prob').style.fontSize = no ? '20px' : ''; $('ring').style.setProperty('--p', p * 100 + '%'); $('ring').style.setProperty('--c', col);
+  /* 탈 수 있는 첫 열차와 그다음 열차. 시간이 지나 첫 열차를 탈 확률이 절반 아래로 떨어지면 파란 칸이 다음 열차로 옮겨 간다.
+     20%보다 낮으면 숫자 대신 불가능이라고 쓰고, 10%보다 낮으면 그 열차를 빼고 다음 열차들을 보여 준다 */
+  const f = T.findIndex(t => t.p >= .1), i = Math.max(0, f < 0 ? T.length - 2 : Math.min(f, T.length - 2)), trains = T.slice(i, i + 2).map(t => `<div class="${t === train ? 'pick' : ''}"><span>${hm(now + t.in * 1000)} 도착</span><small>${tm(t.in)} 뒤${t.src === 'est' ? ', 추정' : ''}${t.ex ? ', 급행' : ''}${t.last ? ', 막차' : ''}</small><b style="color:${pcol(t.p)}">${t.p >= .995 ? '99%+' : t.p < .2 ? '불가능' : pct(t.p)}</b></div>`).join('');
+  if ($('r3').innerHTML !== trains) $('r3').innerHTML = trains; for (const e of [$('tl'), $('rl')]) { e.hidden = !trains; e.lastElementChild.textContent = train ? '파란 칸이 탈 열차' : '탈 수 있는 열차 없음'; } $('ring').style.display = $('goal').parentNode.style.display = trains ? 'none' : '';
+  if (SCREEN !== 'setup') return;
+  const lv = ca.xs.filter(x => x.src === 'live').length; $('demo').textContent = lv ? `실시간 확인 ${lv}/${ca.xs.length}곳` : '';
+  $('gl').textContent = ride ? '승강장 목표 시간' : '목표 도착 시간';
+  const two = trains || `<div class="pick"><span>${ca.xs.length ? `신호 ${ca.xs.length}곳` : '신호 없음'}</span><small>대기 ${tm(ca.wait)}</small><b>${(ca.len / 1000).toFixed(1)}km</b></div><div><span>정시 도착</span><small>${hm(S.goal)}까지</small><b style="color:${col}">${$('prob').textContent}</b></div>`;
+  if ($('r2').innerHTML !== two) $('r2').innerHTML = two;
+  $('rn').textContent = !ride ? '' : (T.length ? '열차 확률은 그 열차가 떠나기 전에 승강장에 닿을 확률입니다. ' : mode === 'off' ? '실시간 열차는 서버와 연결됐을 때만 나옵니다. ' : '지금은 이 방면의 실시간 도착정보가 없습니다. ') + (ride.acc?.how === '실측' ? '' : `출구에서 승강장까지는 직접 잰 값이 아니라 ${ride.acc?.how}한 값입니다.`);
+}
+function details(ca, t0) {
+  exitShow(); paceShow(); const n = JS.filter(j => has(j.id)).length, ok = [...CAL.values()].filter(c => c.ok && nowMs() - c.at < 900000).length; $('cov').textContent = `신호 ${n}곳을 ${ok ? `시간표로 계산하고, 그중 ${ok}곳은 실제 신호와 맞춰 봤습니다.` : '2026년 12월 기록으로 만든 시간표로 예측합니다. 실제와 다를 수 있습니다.'} ${lastErr}`;
+  $('basis').textContent = `신호 횡단보도 ${ca.xs.length}곳, 기다리는 시간 ${tm(ca.wait)}`;
+  const L1 = []; let t = t0;
+  for (const { e } of best) { const r = legTime(e, t, sp(), sigOf); t += r.t;
+    if (e.x && e.x.sig) { const i = L1.findLastIndex(l => l.c), l = L1[i], mid = L1.slice(i + 1); if (l && (l.c === e.x || e.go && mid.every(m => m.L < 40))) { l.t += r.t + mid.reduce((s, m) => s + m.t, 0); L1.length = i + 1; } else L1.push({ c: e.x, t: r.t, w: r.w, src: r.src }); continue; }
+    const nm = e.st || e.ug ? '계단·지하보도' : e.nm || '골목·보도', l = L1.at(-1); if (l && !l.c && (l.nm === nm || e.L < 12)) { l.L += e.L; l.t += r.t; } else L1.push({ nm, L: e.L, t: r.t }); }
+  $('steps').innerHTML = L1.filter(l => l.c || l.L >= 8).map(l => { if (!l.c) return `<li><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M11 20V4M5 10l6-6 6 6" fill="none" stroke="#275cff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${esc(l.nm)} ${Math.round(l.L)}m</span><span>${tm(l.t)}</span></li>`;
+    const m = sigOf(l.c); return `<li><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M4 4v14M9 4v14M14 4v14M19 4v14" stroke="${{ go: '#067a55', stop: '#d1344a', flash: '#b85a00' }[m?.s] || '#8a97ab'}" stroke-width="3"/></svg><span>${l.c.j ? esc(l.c.j.nm) + ' ' + (m ? DN[m.d] + ' ' : '') : ''}횡단보도<small>도착하면 ${l.w < 1 ? '바로 건넘' : tm(l.w) + ' 대기'} (${SRC[l.src] || ''})</small></span><span>${tm(l.t)}</span></li>`; }).join('') || '<li><span></span><span>걸을 거리가 없습니다.</span><span></span></li>';
+}
+
+/* ---------- 화면 전환 ---------- */
+const LC = { '2호선': '#00a84d', '7호선': '#747f00', '9호선': '#bdb092', '신분당선': '#d4003b' }, STN = ['논현', '신논현', '강남'];   // 지도에서 북쪽부터
+
+const goStn = (st, fit) => { stopWalk(); setRide(LINES.findIndex(l => l.st === st)); show('setup', fit); };
+/* 지도는 사용자가 보던 자리에 그대로 둔다. 목록에서 고른 도착지가 화면 밖일 때만(fit) 길이 보이게 옮긴다. 길 전체는 오른쪽 아래 과녁 버튼으로 본다 */
+function showTo() { const z = map.getSize(), ok = k => { const p = map.latLngToContainerPoint(toLL(S[k].x, S[k].y)); return p.x > 24 && p.x < z.x - 24 && p.y > 110 && p.y < z.y - 40; }; if (!ok('from') || !ok('to')) see(); }
+function show(s, fit) {
+  box.open && box.close(); $('panel').hidden = true; map.closePopup(); if (s !== 'trip') { navStop(); stopWalk(); } if (s === 'home') { S.own = false; } if (s === 'setup' && S.goal < nowMs()) S.own = false;
+  $('toast').hidden = true; SCREEN = s; main.className = s; sheetReset(); arr = null; $('demo').disabled = s !== 'trip'; $('demo').className = ''; $('demo').textContent = ''; picks(); paceBtns();
+  if (s === 'setup') { $('stn').hidden = !ride; if (ride) lnsShow(); }
+  map.invalidateSize({ pan: false }); tick(); if (fit) showTo(); if (s === 'trip') demoBtn(); window.Phone?.keepOn?.(s === 'trip'); poll();
+}
+function lnsShow() { $('lns').innerHTML = LINES.map((l, i) => l.st !== ride.l.st ? '' : `<button type="button" data-l="${i}" aria-pressed="${ride.i === i}" style="--c:${LC[l.ln]}"><span><i></i>${l.ln}</span></button>`).join(''); }
+$('lns').onclick = e => { const i = e.target.closest('[data-l]')?.dataset.l; if (i != null && ride?.i !== +i) { setRide(+i); lnsShow(); picks(); tick(); } };
+const PACES = [['3.0', '느림'], ['auto', '자동'], ['6.2', '빠른 걸음']];
+/* 속도 그림: 거북이, 비상구 표지처럼 뛰는 사람. 직접 그린 것. 안전 때문에 뛰는 속도는 쓰지 않는다: 뛰는 그림도 빠른 걸음(6.2km/h)이고, 자동도 그보다 빠르게 계산하지 않는다 */
+/* 기준 속도(km/h). verify/speed/speed.html에서 서울 보도 평균으로 찾은 값과 강남구 실측으로 찾은 값의 가운데다(2027-01-02).
+   mid 잰 값이 없을 때, prior 적게 쟀을 때 mid를 몇 번 잰 것으로 쳐서 섞나, s 거북이, f 빠른 걸음 [기준 속도, 내 속도를 섞는 비율, 내 속도의 최대/최소 몇 배]. 빠른 걸음도 6.2km/h를 넘지 않는다 */
+const BASE = { mid: 3.7, prior: 3, s: [3, .5, .85], f: [5.5, .5, 1.05] }; PACE.w = BASE.prior;
+/* 도착 확률을 낼 때 걷는 속도가 흔들리는 정도. 적게 쟀을수록 크게 본다: 잰 적 없음 20%, 1번 18%, 3번 16%, 8번 14% (verify/speed/speed.html에서 앱이 말한 확률과 실제 비율이 맞도록 고른 값) */
+const swing = () => { const n = Math.min(8, PACE.L.length); return n < 3 ? [.2, .18, .17][n] : .16 - (n - 3) * .004; };
+paceEst = () => { const n = PACE.L.length, q = [...PACE.L].sort((a, b) => a - b), m = n ? (q[n - 1 >> 1] + q[n >> 1]) / 2 : 0, w = n ? PACE.w : 1; return Math.min(CAP, (BASE.mid / 3.6 * w + m * n) / (w + n)); };
+let pick = 'auto';
+const paceOf = k => { const a = paceEst() * 3.6, mix = ([b, r]) => b * (1 - r) + a * r, { s, f } = BASE; return k === '3.0' ? Math.min(mix(s), a * s[2]) : k === '6.2' ? Math.min(CAP * 3.6, Math.max(mix(f), a * f[2])) : a; };
+const paceName = () => { $('pv').textContent = `${PACES.find(p => p[0] === pick)?.[1] || ''} 시속 ${S.pace.toFixed(1)}km`; };
+{ const show = paceShow, set = setPace, add = paceAdd;
+  paceShow = () => { show(); const a = (paceEst() * 3.6).toFixed(1); if (!PACE.auto) $('pn').textContent = `시속 ${S.pace.toFixed(1)}km. ${PACE.L.length ? '자동으로 잰 내 속도' : '아직 잰 값이 없어 기본 속도'}(시속 ${a}km)에 맞춰 정한 값입니다.`; else if (!PACE.L.length) $('pn').textContent = `아직 잰 값이 없어 기본 속도(시속 ${a}km)로 계산합니다. 길 안내를 켜고 걸으면 내 속도에 맞춰집니다.`; };
+  setPace = v => { pick = v; set(v); S.pace = paceOf(v); paceShow(); };
+  paceAdd = v => { add(v); S.pace = paceOf(pick); mcKey = ''; paceShow(); paceName(); }; }
+const PICT = { '3.0': '<g fill="currentColor" stroke="none"><path d="M3.5 20.5C3.5 12.6 8.6 8 14.3 8S25 12.6 25 20.5Z"/><path d="M23.6 20.6v-3.2c0-3 1.7-4.9 4-4.9 2.1 0 3.4 1.5 3.4 3.5 0 2.4-1.9 3.3-3.7 3.3l-.6 2.5c-.4 1.7-1.5 2.4-3 2.4H4.3c-1.5 0-2.3-.9-2.8-2.2l-.5-1.4Z"/><rect x="5.6" y="22" width="5.2" height="5.4" rx="1.9"/><rect x="17.4" y="22" width="5.2" height="5.4" rx="1.9"/></g><path d="M3.6 20.7H24M11 9.2l-1.7 5.3 2.7 5.5M17.6 9.2l1.7 5.3-2.7 5.5M9.3 14.5h10" stroke="var(--cut)" stroke-width="1.3"/><circle cx="28.3" cy="15.3" r=".9" fill="var(--cut)" stroke="none"/>', '6.2': '<circle cx="22.4" cy="4.6" r="3" fill="currentColor" stroke="none"/><path d="M18.7 10.4 14 17.6" stroke-width="4.8"/><path d="M19.3 10.2 23 15 28.2 12.4" stroke-width="2.4"/><path d="M18.2 9.4 11.4 8.6 7.8 13" stroke-width="2.4"/><path d="M14.6 18.2 20.8 20.8 18.8 29" stroke-width="2.9"/><path d="M13.3 18.2 10.4 23.6 2.4 23.4" stroke-width="2.9"/>' };
+function paceBtns() { const v = pick; document.querySelectorAll('.pace').forEach(n => { n.innerHTML = PACES.map(([k, t]) => `<button type="button" data-v="${k}" aria-pressed="${v === k}" aria-label="${t}" title="${t}">${PICT[k] ? `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PICT[k]}</svg>` : 'Auto'}</button>`).join(''); }); paceName(); HEAT.key = ''; }
+document.querySelectorAll('.pace').forEach(n => { n.onclick = e => { const v = e.target.closest('[data-v]')?.dataset.v; if (!v) return; setPace(v); store('gn-pace', v); paceBtns(); arr = null; tick(); if (SCREEN === 'trip') toast(v === 'auto' ? '걸으면서 잰 속도로 계산해요' : PACES.find(p => p[0] === v)[1], 1300); }; });
+$('gin').onchange = e => { const [h, m] = e.target.value.split(':').map(Number); if (!Number.isFinite(h)) return; const d = Math.floor((nowMs() + 324e5) / 864e5) * 864e5 - 324e5; let t = d + (h * 60 + m) * 60000; if (t < nowMs() - 6 * 36e5) t += 864e5; if (t < nowMs()) { toast('지금보다 늦은 시간을 골라 주세요'); S.own = false; return tick(); } S.goal = t; S.own = true; arr = null; tick(); };
+$('start').onclick = () => { if (g.snap(S.from.x, S.from.y).v === g.snap(S.to.x, S.to.y).v) return toast('출발지와 도착지가 같아요'); show('trip'); navStart(); tick(); };
+$('det').onclick = () => sheetTo(SH.full ? 'mid' : 'max');
+$('info').onclick = () => { const o = dayOf(nowMs()); pop2('신호 정보', `${PN[o.t]} 시간표를 쓰고 있어요. ${mode === 'on' ? '길 위의 신호는 서울시 실시간 값과 맞춰 봐요.' : mode === 'key' ? '서버에 신호등 인증키가 없어 2026년 12월 기록으로 예측해요. 서버를 껐다 켜면 검은 창에서 키를 넣을 수 있어요.' : '지금은 실시간 신호 없이 2026년 12월 기록으로 예측해요.'} ✓ 초록은 초록불이 남은 초, ● 빨강은 초록불까지 남은 초예요. 건널 때는 꼭 실제 신호등을 보세요.`, [['확인', null, 'pri'], ...(window.Phone?.setServer ? [[Phone.getServer() ? 'PC 서버 주소 바꾸기' : 'PC 서버와 연결하기', () => { linkPC(); return false; }]] : [])]); };
+/* 휴대폰 앱에서만: 같은 와이파이의 PC에서 켠 서버(start_walk_phone.bat)에 연결해 실시간 신호와 열차를 받는다 */
+function linkPC() {
+  const now = Phone.getServer(); pop2('PC 서버와 연결하기', '휴대폰과 PC를 같은 와이파이에 연결하고, PC에서 start_walk_phone.bat을 켠 뒤 검은 창에 나온 주소를 넣으세요.', [['연결', () => {
+    let v = $('fn').value.trim().replace(/\/+$/, ''); if (!v) return false; if (!/^https?:\/\//.test(v)) v = 'http://' + v; if (/^http:\/\/[^:/]+$/.test(v)) v += ':5173'; if (!Phone.setServer(v)) { toast('주소를 다시 확인해 주세요'); return false; }
+    toast('연결하는 중이에요', 9000); connect().then(() => toast(mode === 'on' ? '서버와 연결됐어요. 실시간 신호를 받아요' : mode === 'key' ? '연결됐지만 서버에 신호등 인증키가 없어요' : '연결하지 못했어요. 주소와 와이파이를 확인해 주세요', 4500)); }, 'pri'], ...(now ? [['연결 끊기', () => { Phone.setServer(''); connect().then(() => toast('이제 시간표로만 계산해요')); }, 'bad']] : []), ['취소']], `<input type="text" id="fn" inputmode="url" autocapitalize="off" aria-label="PC 서버 주소" placeholder="예: 192.168.0.10:5173" value="${esc(now.replace(/^http:\/\//, ''))}">`);
+}
+/* 안드로이드 앱의 뒤로 가기: 닫을 것이 있으면 닫고 true */
+function goBack() { if (box.open) box.close(); else if (!$('panel').hidden) show('home'); else if (open || tapped && map.hasLayer(pop)) { map.closePopup(); tapped = null; } else if (SH.full) sheetTo('mid'); else if (SCREEN === 'trip') $('back').click(); else if (SCREEN === 'setup') show('home'); else return false; return true; }
+$('back').innerHTML = icon('back'); $('star').innerHTML = icon('star'); $('end').innerHTML = icon('close'); $('favs').insertAdjacentHTML('afterbegin', icon('star')); $('find').insertAdjacentHTML('afterbegin', icon('go'));
+$('back').onclick = () => SCREEN === 'trip' ? pop2('안내를 끝내고 돌아갈까요?', '', [['계속 안내', null, 'pri'], ['끝내고 돌아가기', () => show('setup')]]) : search2();
+$('end').onclick = () => SCREEN === 'trip' ? pop2('안내를 끝낼까요?', '', [['안내 끝내기', () => show('home'), 'pri'], ['취소']]) : show('home');
+$('loc').onclick = () => { const w = NAV.on && (NAV.raw || NAV.p); if (SCREEN === 'home') homeView(); else if (W.on) map.setView(place(W.me), 17.3); else if (w && !NAV.man) map.setView(toLL(w.x, w.y), 17.5); else see(); };
+$('sug').innerHTML = ['강남', '신논현', '논현'].map(s => `<button type="button" data-s="${s}"><i></i>${s}역</button>`).join(''); $('sug').onclick = e => { const s = e.target.closest('[data-s]')?.dataset.s; if (s) goStn(s, true); };
+$('find').onclick = () => search2(); $('favs').onclick = favorites;
+
+/* ---------- 아래 창 높이 조절: 손잡이나 창을 위아래로 끌면 그 높이에 머문다. 끝까지 올리면 자세한 내용이 나온다 ---------- */
+const SH = { el: null, full: false, mid: 0, h: 0 };
+const sheetEl = () => $({ home: 'sheet', setup: 'set', trip: 'trip' }[SCREEN]);
+const extra = () => SCREEN === 'home' ? $('quick') : $('more');
+function sheetReset() {                            // 화면이 바뀌면 원래 높이로
+  const el = SH.el = sheetEl(); SH.full = SH.up = false; SH.h = 0; $('tools').style.visibility = ''; el.style.height = ''; el.className = ''; el.querySelector('.grab').setAttribute('aria-expanded', 'false');
+  if (SCREEN === 'home') $('quick').hidden = true; else { $('more').hidden = true; el.querySelector('.body').append($('more')); } el.querySelector('.body').scrollTop = 0; $('det').textContent = '자세히';
+}
+const sheetMin = () => SH.el.querySelector('.grab').offsetHeight + (SCREEN === 'trip' ? $('nl').offsetHeight + 12 : SH.el.querySelector('.foot').offsetHeight);
+const sheetMax = () => main.clientHeight - (SCREEN === 'home' ? 76 : $('back').closest('header').offsetTop + $('back').closest('header').offsetHeight + 10);
+function sheetMid() { if (!SH.h) return SH.mid = SH.el.offsetHeight; return SH.mid; }
+function sheetSet(h) {                             // h: 픽셀. 보통 높이보다 크면 자세한 내용을 펼친다
+  const a = sheetMin(), b = sheetMax(); h = Math.max(a, Math.min(b, h)); SH.h = h; const up = h > SH.mid + 8, full = h > SH.mid + 60;
+  if (up !== SH.up) { SH.up = up; extra().hidden = !up; if (up && SCREEN === 'home') quickList(); } if (full !== SH.full) { SH.full = full; $('det').textContent = full ? '접기' : '자세히'; SH.el.classList.toggle('full', full); SH.el.querySelector('.grab').setAttribute('aria-expanded', full); if (full) tick(); else SH.el.querySelector('.body').scrollTop = 0; }
+  SH.el.style.height = h + 'px'; $('tools').style.visibility = main.clientHeight - h < 190 ? 'hidden' : '';
+}
+function sheetDone() { if (Math.abs(SH.h - SH.mid) < 2) { SH.h = 0; SH.el.style.height = ''; } map.invalidateSize({ pan: false }); }
+function sheetTo(k) { sheetMid(); const el = SH.el; el.style.height = el.offsetHeight + 'px'; el.offsetHeight; el.classList.add('ease'); sheetSet(k === 'min' ? sheetMin() : k === 'max' ? sheetMax() : k === 'mid' ? SH.mid : k); clearTimeout(SH.t); SH.t = setTimeout(() => { el.classList.remove('ease'); if (SH.el === el) sheetDone(); }, 240); }
+{ let d = null, skip = 0;
+  for (const el of document.querySelectorAll('section')) {
+    const grab = el.querySelector('.grab'); el.addEventListener('dragstart', e => e.preventDefault());
+    el.addEventListener('pointerdown', e => { if (e.button) return; const on = e.target.closest('.grab'); if (!on && (e.target.closest('button,input,label,a') || SH.full)) return; sheetMid(); if (e.pointerType === 'mouse') e.preventDefault(); d = { el, y: e.clientY, h: el.offsetHeight, id: e.pointerId, on, mv: false, v: 0, ly: e.clientY, lt: e.timeStamp }; });
+    addEventListener('pointermove', e => { if (d?.el !== el || e.pointerId !== d.id) return; if (!d.mv) { if (Math.abs(e.clientY - d.y) < 6) return; d.mv = true; try { el.setPointerCapture(d.id); } catch {} el.classList.remove('ease'); el.classList.add('drag'); } const dt = e.timeStamp - d.lt; if (dt > 0) { d.v = .6 * (e.clientY - d.ly) / dt + .4 * d.v; d.ly = e.clientY; d.lt = e.timeStamp; } sheetSet(d.h + d.y - e.clientY); });
+    const up = e => { if (d?.el !== el || e.pointerId !== d.id) return; const o = d; d = null; el.classList.remove('drag'); if (!o.mv) return; skip = Date.now(); const P = [sheetMin(), SH.mid, sheetMax()], v = e.timeStamp - o.lt > 90 ? 0 : o.v; let t = SH.h;
+      if (Math.abs(v) > .55) t = v < 0 ? P.find(p => p > SH.h + 4) ?? P[2] : [...P].reverse().find(p => p < SH.h - 4) ?? P[0]; else for (const p of P) if (Math.abs(p - SH.h) < 34) t = p;   // 휙 밀면 다음 단계로, 가까우면 그 단계에 붙고, 아니면 놓은 곳에 둔다
+      sheetTo(t); };
+    addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    grab.onclick = () => { if (Date.now() - skip < 300) return; sheetMid(); sheetTo(SH.h && SH.h < SH.mid - 8 || SH.full ? 'mid' : 'max'); };
+    grab.onkeydown = e => { const s = { ArrowUp: 60, ArrowDown: -60 }[e.key]; if (!s) return; e.preventDefault(); sheetMid(); sheetTo(el.offsetHeight + s); };
+  } }
+addEventListener('resize', () => { if (SH.el && SH.h) { const k = SH.full ? 'max' : SH.h < SH.mid - 8 ? 'min' : 'mid'; if (k === 'mid') { SH.h = 0; SH.el.style.height = ''; } else sheetSet(k === 'max' ? sheetMax() : sheetMin()); } });
+function quickList() {                             // 홈에서 창을 올리면: 즐겨찾기와 지하철역
+  const l = favs().slice(0, 5); qrows = [...l.map(f => () => openF(f)), ...LINES.map((_, i) => () => { stopWalk(); setRide(i); show('setup', true); })]; let n = 0; const it = (ic, a, b) => `<div class="item"><button type="button" data-q="${n++}"><span class="badge ${ic.includes('svg') ? 'gold' : ''}">${ic}</span><span>${esc(a)}<small>${esc(b)}</small></span></button></div>`;
+  $('quick').innerHTML = (l.length ? '<h4>즐겨찾기</h4>' + l.map(f => it(icon('star'), f.nm, f.fr + '에서 출발')).join('') : '') + '<h4>지하철역</h4>' + LINES.map(o => it(`<i style="--c:${LC[o.ln]}"></i>`, `${o.st}역 ${o.ln}`, '가장 빠른 출구로 안내')).join('');
+}
+let qrows = []; $('quick').onclick = e => { const i = e.target.closest('[data-q]')?.dataset.q; if (i != null) qrows[i](); };
+
+/* ---------- 장소 찾기 ---------- */
+let active = 'to', rows = [];
+const P2 = PLACES2.map(([nm, la, lo]) => ({ nm, x: px(lo), y: py(la), own: true }));
+function page(title, html) { $('panel').innerHTML = `<div class="bar"><button type="button" data-a="home" aria-label="뒤로 가기">${icon('back')}</button><h2>${title}</h2></div>` + html; $('panel').hidden = false; $('panel').scrollTop = 0; }
+function search2(k = 'to') {
+  active = k; page('길찾기', `<div class="fields"><button type="button" data-a="from" class="${k === 'from' ? 'sel' : ''}"><span>${esc(S.from.nm)}</span></button><button type="button" data-a="to" class="${k === 'to' ? 'sel' : ''}"><span>${ride ? `${ride.l.st}역 ${ride.l.ln}` : esc(S.to.nm)}</span></button><button type="button" class="swap" data-a="swap" aria-label="출발지와 도착지 바꾸기">${icon('swap')}</button></div><input type="search" id="q" aria-label="장소 검색" placeholder="${k === 'to' ? '도착지' : '출발지'} 검색 (예: 교보타워)"><div id="res"></div><button type="button" class="cta" data-a="next">다음</button>`); found(); $('q').oninput = found;
+}
+function found() {
+  const q = $('q').value.trim().replace(/\s/g, '').toLowerCase(), hit = s => s.replace(/\s/g, '').toLowerCase().includes(q), out = []; rows = [];
+  const add = (nm, sub, ic, f) => { rows.push(f); return `<div class="item"><button type="button" data-r="${rows.length - 1}"><span class="badge">${ic}</span><span>${esc(nm)}<small>${esc(sub)}</small></span></button></div>`; }, put = (h, l) => { if (l.length) out.push(`<h4>${h}</h4>` + l.join('')); };
+  const pickP = p => () => { set(active, p); if (active === 'to') show('setup', true); else search2('to'); };
+  if (active === 'to') put('지하철역', LINES.map((l, i) => hit(`${l.st}역 ${l.ln}`) ? add(`${l.st}역 ${l.ln}`, '가장 빠른 출구로 안내', `<i style="--c:${LC[l.ln]}"></i>`, () => { setRide(i); show('setup', true); }) : '').filter(Boolean));
+  else if (!q) put('내 위치', [add('현재 위치', 'GPS로 찾기', icon('go'), here)]);
+  put('신호 교차로', PLACES.filter(p => hit(p.nm)).map(p => add(p.nm, '강남대로 주변', icon('map'), pickP(p))));
+  if (q) put('건물', P2.filter(p => hit(p.nm) && g?.snap(p.x, p.y).d <= 80).slice(0, 20).map(p => add(p.nm, '지도에 이름이 있는 건물', icon('map'), pickP(p))));
+  $('res').innerHTML = out.join('') || '<p class="note" style="padding:24px 0">이 구역에서 찾지 못했어요. 지도를 직접 눌러 고를 수도 있어요.</p>';
+}
+function here() { if (!navigator.geolocation || !isSecureContext) return toast('이 화면에서는 위치를 쓸 수 없어요'); toast('위치를 찾는 중이에요'); navigator.geolocation.getCurrentPosition(p => { const { latitude: la, longitude: lo } = p.coords; if (!inZone(la, lo)) return toast('지금 위치가 이 지도 밖이에요'); set('from', { nm: '내 위치', x: px(lo), y: py(la), own: true }); search2('to'); }, () => toast('위치를 찾지 못했어요'), { enableHighAccuracy: true, timeout: 12000 }); }
+$('panel').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return; const { a, r, f } = b.dataset; if (r != null) return rows[r]();
+  if (a === 'home') show('home'); else if (a === 'from' || a === 'to') search2(a); else if (a === 'next') show('setup', true);
+  else if (a === 'swap') { const t = ride ? { ...S.to, ride: false, nm: S.to.nm } : S.to; dropRide(); [S.from, S.to] = [t, S.from]; best = null; picks(); search2(active); }
+  else if (a === 'del') { const l = favs(), [o] = l.splice(f, 1); store('gn-fav', JSON.stringify(l)); favorites(); toast(`${o.nm}을(를) 지웠어요`); }
+  else if (a === 'name') rename(+f);
+};
+/* ---------- 즐겨찾기: 이 브라우저에만 저장한다 ---------- */
+const favs = () => { try { return JSON.parse(store('gn-fav')) || []; } catch { return []; } };
+const code = k => k === 'to' && ride ? { l: ride.i, k: ride.k } : PLACES.includes(S[k]) ? { p: PLACES.indexOf(S[k]) } : { nm: S[k].nm, x: Math.round(S[k].x), y: Math.round(S[k].y) };
+const sameF = (a, b) => JSON.stringify([a.a, a.b]) === JSON.stringify([b.a, b.b]), cur = () => ({ a: code('from'), b: code('to') });
+function mark() { $('star').setAttribute('aria-pressed', favs().some(f => sameF(f, cur()))); }
+$('star').onclick = () => { const l = favs(), c = cur(), i = l.findIndex(f => sameF(f, c)); if (i >= 0) { l.splice(i, 1); toast('즐겨찾기에서 뺐어요'); } else { l.unshift({ ...c, nm: ride ? `${ride.l.st}역 ${ride.l.ln}` : S.to.nm, fr: S.from.nm }); toast('즐겨찾기에 넣었어요'); } store('gn-fav', JSON.stringify(l.slice(0, 30))); mark(); };
+function openF(f) { const d = o => o.p != null ? PLACES[o.p] : { nm: o.nm, x: o.x, y: o.y, own: true }; dropRide(); S.from = d(f.a); if (f.b.l != null) setRide(f.b.l, f.b.k); else S.to = d(f.b); best = null; show('setup', true); }
+function favorites() { const l = favs(); rows = l.map(f => () => openF(f)); page('즐겨찾기', l.length ? l.map((f, i) => `<div class="item"><button type="button" data-r="${i}"><span class="badge gold">${icon('star')}</span><span>${esc(f.nm)}<small>${esc(f.fr)}에서 출발</small></span></button><button type="button" data-a="name" data-f="${i}" aria-label="이름 고치기">${icon('edit')}</button><button type="button" data-a="del" data-f="${i}" aria-label="지우기">${icon('trash')}</button></div>`).join('') : `<div class="empty"><span class="badge gold">${icon('star')}</span><h2>저장한 경로가 없어요</h2><p>길을 찾은 뒤 위의 별을 누르면<br>여기에 모여요.</p></div>`); }
+function rename(i) { const l = favs(); pop2('이름 고치기', '', [['저장', () => { const v = $('fn').value.trim(); if (!v) return false; l[i].nm = v; store('gn-fav', JSON.stringify(l)); favorites(); }, 'pri'], ['취소']], `<input type="text" id="fn" maxlength="30" aria-label="경로 이름" value="${esc(l[i].nm)}">`); }
+
+/* ---------- 길 안내 ---------- */
+const penX = e => { if (!e.x || e.go) return 0; if (!e.x.sig) return .5; const s = sigOf(e.x)?.s; return !s ? 1.5 : s === 'stop' ? 4 : .7; };
+function navClear() { Object.assign(NAV, { c: null, p: null, raw: null, free: null, fr: 0, cur: null, off: 0, w: null, msg: null, done: false }); $('nl').hidden = !NAV.on; $('go').hidden = NAV.on || V.on; $('nav').hidden = V.on && !W.on; }
+function navFeed(x, y, acc, now, mv) {                 // 위치 하나를 받아 후보마다 점수를 매긴다 (작을수록 그럴듯함)
+  const R = Math.max(30, acc * 2), sd = Math.max(5, acc * .6), dt = (now - NAV.at) / 1000, wt = NAV.c ? Math.min(1, .35 * Math.max(.3, dt)) : 1, l = [];
+  for (let u = 0; u < g.V.length; u++) { if (g.comp[u] !== g.main) continue; const P = g.V[u];
+    for (const e of g.A[u]) { if (u > e.v || e.x?.syn && !sigOf(e.x)) continue; const Q = g.V[e.v], dx = Q.x - P.x, dy = Q.y - P.y;
+      if (Math.min(P.x, Q.x) - R > x || Math.max(P.x, Q.x) + R < x || Math.min(P.y, Q.y) - R > y || Math.max(P.y, Q.y) + R < y) continue;
+      const f = Math.max(0, Math.min(1, ((x - P.x) * dx + (y - P.y) * dy) / (dx * dx + dy * dy || 1))), X = P.x + dx * f, Y = P.y + dy * f, d = Math.hypot(X - x, Y - y); if (d < R) l.push({ u, e, f, x: X, y: Y, d, cost: wt * d * d / (2 * sd * sd) }); } }
+  if (!l.length) return false; l.sort((a, b) => a.d - b.d); l.length = Math.min(l.length, 60);
+  if (NAV.c) {                                     // 앞 위치의 후보들에서 길을 따라 얼마나 가야 하는지 (멀수록, 빨간불을 건널수록 점수가 나쁨)
+    const B = mv ? (mv.v < .4 ? .4 : mv.v > .8 ? .02 : .05) : .05, D = new Map(), todo = new Set, rel = (v, c) => { if (c < (D.get(v) ?? 14)) { D.set(v, c); todo.add(v); } };
+    for (const c of NAV.c) { rel(c.u, c.cost + B * c.f * c.e.L); rel(c.e.v, c.cost + B * (1 - c.f) * c.e.L); }
+    while (todo.size) { let u = -1, m = 1e9; for (const v of todo) if (D.get(v) < m) { m = D.get(v); u = v; } todo.delete(u); for (const e of g.A[u]) if (!(e.x?.syn && !sigOf(e.x))) rel(e.v, m + B * e.L + penX(e)); }
+    for (const c of l) { const k = penX(c.e); let b = Math.min((D.get(c.u) ?? 14) + B * c.f * c.e.L + k * Math.min(1, c.f * 8), (D.get(c.e.v) ?? 14) + B * (1 - c.f) * c.e.L + k * Math.min(1, (1 - c.f) * 8)); for (const q of NAV.c) if (q.e === c.e) b = Math.min(b, q.cost + B * Math.abs(q.f - c.f) * c.e.L); c.cost += b; }
+  }
+  l.sort((a, b) => a.cost - b.cost); const m = l[0].cost; NAV.c = l.filter(c => c.cost - m < 12).slice(0, 40); for (const c of NAV.c) c.cost -= m; NAV.at = now; NAV.acc = acc;
+  const w = NAV.w; if (w?.o && mv && dt < 6) { w.V += mv.v < .4 ? 0 : mv.v * dt; w.U += dt; }
+  if (w?.s && mv && dt < 6) { const h = mv.v < .4 ? 0 : mv.h == null ? null : Math.cos((mv.h - w.axis) * Math.PI / 180); if (h != null) { w.D += mv.v * h * dt; w.P = Math.max(w.P, w.D); w.T += dt; } }
+  return true;
+}
+const navPut = v => { const e = g.A[v][0]; NAV.c = [{ u: v, e, f: 0, x: g.V[v].x, y: g.V[v].y, d: 0, cost: 0 }]; NAV.at = nowMs(); };
+/* GPS가 재는 속도와 방향은 위치보다 정확하다. 초록불 동안 횡단보도 방향으로 충분히 걸었으면 건넌 것(+), 거의 안 움직였으면 그대로 서 있는 것(-)으로 본다 */
+function navWalked(w) {
+  if (!w) return 0; const seen = (T, s) => s && T >= 3 && T > .7 * (NAV.at - s) / 1000, L = w.x.e.L;
+  if (seen(w.T, w.s) && w.P > L * .5) return Math.min(5, (w.P / L - .5) * 10); return seen(w.U, w.o) && w.V < L * .5 ? Math.max(-5, (w.V / L - .5) * 10) : 0;
+}
+function navSide({ u, e }, sure) {                       // 이 횡단보도의 어느 쪽에 있나: near 아직 안 건넘 / far 건넘 / mid 알 수 없음
+  const P = g.V[u], Q = g.V[e.v], dx = Q.x - P.x, dy = Q.y - P.y, q = dx * dx + dy * dy || 1, b = { near: 99, mid: 99, far: 99 };
+  for (const c of NAV.c || []) { const f = ((c.x - P.x) * dx + (c.y - P.y) * dy) / q, k = f < .35 ? 'near' : f > .65 ? 'far' : 'mid'; b[k] = Math.min(b[k], c.cost); }
+  const E = NAV.w?.x.e === e ? navWalked(NAV.w) : 0; if (E > 0) b.near += E; else b.far -= E;
+  if (sure) return b.near < b.far ? 'near' : 'far';   // 다 건넜을 시간이 지났으면 더 그럴듯한 쪽으로 정한다
+  return b.near + 1 < Math.min(b.mid, b.far) ? 'near' : b.far + 1 < b.near ? 'far' : 'mid';
+}
+/* ---------- 실제 위치: 화면의 '나'는 길에 붙이지 않는다 ----------
+   GPS 위치를 부드럽게 이어서 그대로 보여 주고(칼만 필터), 길에 맞추기는 경로 계산에만 쓴다.
+   길에서 멀면(건물 안, 마당, 주차장) '길 밖'으로 보고, 나가서 이어 갈 길을 고른다 */
+function rawFeed(x, y, acc, v, hd, now) {
+  const o = NAV.raw, r = Math.max(9, acc * acc); if (!o || now - o.at > 30000) { NAV.raw = { x, y, q: r, at: now, bx: 0, by: 0 }; return; }
+  const dt = Math.max(.2, Math.min(10, (now - o.at) / 1000)); let X = o.x, Y = o.y, k = v == null ? 1.6 : v < .3 ? .25 : .9;
+  if (v > .5) { if (hd != null) { X += Math.sin(hd * Math.PI / 180) * v * dt; Y += Math.cos(hd * Math.PI / 180) * v * dt; } else k = v + .5; }
+  const a = 1 - Math.exp(-dt / 4); o.bx += (x - X - o.bx) * a; o.by += (y - Y - o.by) * a; if (Math.hypot(o.bx, o.by) > Math.max(6, acc * .8)) k = 3;   // 한쪽으로 계속 어긋나면 실제로 움직인 것이니 빨리 따라간다
+  const q = o.q + k * k * dt, K = q / (q + r); Object.assign(o, { x: X + (x - X) * K, y: Y + (y - Y) * K, q: q * (1 - K), at: now });
+}
+function navNear(x, y, R) {                        // 가까운 길들 (가까운 순서)
+  const l = []; for (let u = 0; u < g.V.length; u++) { if (g.comp[u] !== g.main) continue; const P = g.V[u];
+    for (const e of g.A[u]) { if (u > e.v || e.x?.syn && !sigOf(e.x)) continue; const Q = g.V[e.v], dx = Q.x - P.x, dy = Q.y - P.y; if (Math.min(P.x, Q.x) - R > x || Math.max(P.x, Q.x) + R < x || Math.min(P.y, Q.y) - R > y || Math.max(P.y, Q.y) + R < y) continue;
+      const f = Math.max(0, Math.min(1, ((x - P.x) * dx + (y - P.y) * dy) / (dx * dx + dy * dy || 1))), X = P.x + dx * f, Y = P.y + dy * f, d = Math.hypot(X - x, Y - y); if (d < R) l.push({ u, e, f, x: X, y: Y, d, cost: 0 }); } }
+  return l.sort((a, b) => a.d - b.d);
+}
+function navFree(l, now) {                         // 길 밖: 가까운 길 몇 곳 가운데 목적지까지 가장 빠른 곳으로 나간다고 본다
+  const w = NAV.raw, F = NAV.free, to = g.snap(S.to.x, S.to.y).v; if (F && F.to === to && now - F.at < 2000 && Math.hypot(F.x - w.x, F.y - w.y) < 6) return;
+  const pick = []; for (const c of l) { if (pick.length > 3 || c.d > l[0].d + 25) break; if (!(c.e.x?.sig) && !pick.some(q => Math.hypot(q.x - c.x, q.y - c.y) < 12)) pick.push(c); } if (!pick.length) pick.push(l[0]);
+  let b = null; for (const c of pick) for (const [v, L] of [[c.e.v, (1 - c.f) * c.e.L], [c.u, c.f * c.e.L]]) { const t = (c.d * 1.3 + L) / sp(), P = search(g, v, to, sp(), sigOf, false, t); if (!P) continue;
+    const T = cost(P, sp(), sigOf, t).t - (F && Math.hypot(F.c.x - c.x, F.c.y - c.y) < 15 ? 8 : 0); if (!b || T < b.T) b = { T, v, t, c }; }   // 8초 넘게 빨라질 때만 나가는 곳을 바꾼다
+  if (!b) b = { v: l[0].e.v, t: l[0].d * 1.3 / sp(), c: l[0] }; NAV.free = { ...b, d: b.c.d, to, at: now, x: w.x, y: w.y }; NAV.c = [b.c]; NAV.p = b.c; NAV.cur = NAV.w = null; NAV.off = 0; NAV.at = now;
+}
+function navPlace(x, y) {                          // 사람이 정한 위치 (지도를 누르거나, GPS를 못 쓸 때의 출발지)
+  const now = nowMs(), l = navNear(x, y, 200); if (!l.length) return false; NAV.raw = { x, y, q: 25, at: now, bx: 0, by: 0 }; NAV.c = NAV.cur = NAV.free = null; best = null; NAV.acc = 5;
+  if (l[0].d > 12) navFree(l, now); else navFeed(x, y, 5, now); return true;
+}
+function navAt() {                                 // 지금 있는 곳에서 이어서 계산할 꼭짓점 v와, 거기까지 남은 초 t
+  if (NAV.free) return { v: NAV.free.v, t: NAV.free.t };
+  let c = NAV.p = NAV.c[0]; const now = nowMs(), sigX = e => e.x && e.x.sig && !e.go;
+  if (best?.length || NAV.cur) {
+    if (NAV.cur && best) { const P = [NAV.cur, ...best]; let k = -1, d0 = 1e9, f0 = 0; const far = Math.max(15, NAV.acc);
+      for (const q of NAV.c) { if (q.cost > 2.5) break; k = -1; d0 = 1e9;   // 점수가 비슷하면 안내하던 길 위의 후보를 먼저 믿는다
+        for (let i = 0; i < Math.min(P.length, 60); i++) { const A = g.V[P[i].u], B = g.V[P[i].e.v], dx = B.x - A.x, dy = B.y - A.y, f = Math.max(0, Math.min(1, ((q.x - A.x) * dx + (q.y - A.y) * dy) / (dx * dx + dy * dy || 1))), d = Math.hypot(A.x + dx * f - q.x, A.y + dy * f - q.y) + i * .3; if (d < d0 - .01) { k = i; d0 = d; f0 = f; } }
+        if (d0 - k * .3 <= far) { c = NAV.p = q; break; } }
+      if (d0 - k * .3 <= far) { NAV.off = 0; const o = P[k];
+        if (sigX(o.e) && f0 < .35 && (k || f0 < .2)) { best = P.slice(k); NAV.cur = { u: o.u, e: { v: o.u, L: 0 } }; return { v: o.u, t: 0 }; }   // 아직 건너기 전
+        if (k) { best = P.slice(k + 1); NAV.cur = o; }
+        const r = best[0]; if (r && o.e.L && !sigX(o.e) && r.e.v === o.u && r.e.L === o.e.L) { NAV.cur = r; best = best.slice(1); return { v: r.e.v, t: f0 * o.e.L / vOn(o.e, sp()) }; }   // 되돌아가는 길이면 끝까지 가지 않고 바로 돌아선다
+        return { v: o.e.v, t: (1 - f0) * o.e.L / vOn(o.e, sp()) }; }
+      if (!NAV.off) NAV.off = now; if (now - NAV.off < (NAV.acc > 15 ? 8000 : 4000)) return { v: NAV.cur.e.v, t: Math.hypot(g.V[NAV.cur.e.v].x - c.x, g.V[NAV.cur.e.v].y - c.y) / sp() };
+      navSay('지금 위치에서 길을 다시 찾았습니다', '안내하던 길에서 벗어났습니다.');
+    }
+  }
+  const to = g.snap(S.to.x, S.to.y).v, back = g.A[c.e.v].find(e => e.v === c.u && e.L === c.e.L), o = [{ u: c.u, e: c.e, t: (1 - c.f) * c.e.L / vOn(c.e, sp()) }]; if (back) o.push({ u: c.e.v, e: back, t: c.f * c.e.L / vOn(c.e, sp()) });
+  const P = o.map(k => { if (sigX(k.e) && k.t * sp() > k.e.L / 2) return 1e9; const p = search(g, k.e.v, to, sp(), sigOf, false, k.t); return p ? cost(p, sp(), sigOf, k.t).t : 1e9; }), k = P.length > 1 && P[1] < P[0] ? 1 : 0;
+  NAV.cur = { u: o[k].u, e: o[k].e }; NAV.off = 0; NAV.w = null; best = null; return { v: o[k].e.v, t: o[k].t };
+}
+/* 놓침 판정: 30초 안에 닿을 횡단보도의 '건널 수 있는 초록불'을 정해 두고, 그 초록불이 끝났는데(다 건널 시간이 안 남았는데) 아직 이쪽에 있으면 놓친 것 */
+function navWatch(t0) {
+  if (NAV.free) { NAV.w = null; return null; }
+  const now = nowMs(); let tau = t0, x = null; for (const o of best || []) { if (o.e.x?.sig && !o.e.go) { x = o; break; } tau += legTime(o.e, tau, sp(), sigOf).t; } if (!x) { NAV.w = null; return null; }
+  const key = x.e.x.i + ':' + x.u; if (NAV.w?.key !== key) { NAV.w = { key, x, open: 0, close: 0, s: 0, D: 0, P: 0, T: 0, o: 0, V: 0, U: 0, axis: bearing(g.V[x.e.v].x - g.V[x.u].x, g.V[x.e.v].y - g.V[x.u].y) }; } const w = NAV.w; w.x = x;
+  const go = x.e.L / vOn(x.e, sp()), m = sigOf(x.e.x); if (!m?.s || m.left == null || m.guess || now > NAV.at + 45000 && !NAV.man) return null;   // 신호를 모르거나 위치가 끊기면 판정하지 않는다
+  const win = k => { const r = waitAt(m, k, go); let d = 0; while (d < 200 && waitAt(m, k + r.w + d, go).w <= 0) d += .5; return { open: now + (k + r.w) * 1000, close: now + (k + r.w + d) * 1000 }; };
+  if (!w.close) { if (tau <= 30) Object.assign(w, win(tau)); return null; }
+  if (tau <= 12) { const n = win(tau); if (n.close < w.close - 5000) Object.assign(w, n); }   // 생각보다 일찍 와서 앞 초록불에 건널 수 있게 된 경우
+  if (now < w.open) { const n = win((w.open - now) / 1000); if (Math.abs(n.close - w.close) < 15000) w.close = n.close; }   // 실제 신호와 새로 맞춰 봤으면 그만큼 옮긴다
+  if (now < w.open - 2000) w.s = w.D = w.P = w.T = w.o = w.V = w.U = 0; else { w.o ||= now; if (!w.s && tau * sp() < 6) w.s = now; }
+  const E = navWalked(w); if (Math.abs(E) >= 3 && w.fed !== Math.sign(E) && (E > 0 || now > w.close)) { w.fed = Math.sign(E); const P = g.V[x.u], Q = g.V[x.e.v], q = (Q.x - P.x) ** 2 + (Q.y - P.y) ** 2 || 1; for (const c of NAV.c) if ((((c.x - P.x) * (Q.x - P.x) + (c.y - P.y) * (Q.y - P.y)) / q > .5) !== E > 0) c.cost += 5; NAV.c.sort((a, b) => a.cost - b.cost); const k = NAV.c[0].cost; for (const c of NAV.c) c.cost -= k; }
+  if (now < w.close + 3000) return null; const side = navSide(x, now > w.close + go * 1000 + 4000);
+  if (side !== 'near') return null;
+  NAV.w = null; return { x, late: tau * sp() > 15, man: false };
+}
+function navMissed(ev, gain, stay, ex, c) {
+  const x = c.xs[0], h = ev.late ? '이번 초록불에 늦었습니다' : '횡단보도를 놓쳤습니다';
+  navSay(h, ex ? `${ex.n}번 출구로 바꿨습니다.${gain > 1 ? ` 기다리는 것보다 ${tm(gain)} 빠릅니다.` : ''}` : !stay ? `서 있는 자리에서 다른 길을 찾았습니다.${gain > 1 ? ` 기다리는 것보다 ${tm(gain)} 빠릅니다.` : ''}` : x ? `다시 계산해도 여기서 ${tm(x.at + x.w)} 뒤 초록불에 건너는 길이 가장 빠릅니다.` : '다시 계산했습니다.');
+  NAV.n[stay && !ex ? 1 : 0]++; try { navigator.vibrate?.([200, 100, 200]); } catch {}
+}
+function navSay(h, s, ok) { NAV.msg = { h, s, ok, t: Date.now() }; }
+function navShow(c, t0) {
+  const on = NAV.on || W.on; $('nl').hidden = !on; $('nav').hidden = V.on && !W.on; $('go').hidden = NAV.on || V.on; if (!on) return;
+  const x = c.xs[0], m = x && sigOf(x.c), i = x ? best.findIndex(o => o.e.x === x.c) : -1, dist = Math.round(((i < 0 ? best : best.slice(0, i)).reduce((a, o) => a + o.e.L, 0) + t0 * sp()) / 5) * 5, where = x?.c.j ? `${x.c.j.nm} ${m ? DN[m.d] + ' ' : ''}횡단보도` : '횡단보도', mid = (W.on ? W.me.e : NAV.cur?.e), crossing = mid?.x?.sig && !mid.go && t0 > 1;
+  if (crossing) NAV.msg = null; else if (NAV.cx) { navSay('횡단보도를 건넜습니다', x ? '다음 횡단보도로 안내합니다.' : '이제 횡단보도가 없습니다.', 1); NAV.msg.t -= 17000; } NAV.cx = crossing;
+  let h, d = ''; NAV.done = W.on ? W.me.done : !!NAV.c && !x && (dist <= 15 || !!NAV.free && Math.hypot(S.to.x - NAV.raw.x, S.to.y - NAV.raw.y) < Math.max(25, Math.min(45, NAV.acc)));
+  if (NAV.on && !NAV.c) { h = '현재 위치를 찾는 중입니다'; d = '위치 사용을 묻는 창이 뜨면 허용해 주세요.'; }
+  else if (NAV.done) h = '도착했습니다'; else if (crossing) { h = '횡단보도를 건너는 중'; d = x ? `다음은 ${dist}m 앞 횡단보도` : ''; }
+  else if (!W.on && NAV.free?.d > 8) { h = `가까운 길까지 약 ${Math.round(NAV.free.d)}m`; d = `지금은 길 밖입니다 (건물 안이거나 마당). 점선 쪽으로 나가면 이어서 안내합니다. 벽과 문은 알 수 없습니다.`; }
+  else if (!x) { h = `목적지까지 ${dist}m`; d = S.to.nm; }
+  else if (x.at > 8) { h = `${dist}m 앞 횡단보도`; d = `${where}. 닿으면 ${x.src === 'none' ? '신호를 직접 확인하세요' : x.w < 1 ? '바로 건넙니다' : `약 ${tm(x.w)} 기다립니다`}.`; }
+  else if (!m?.s || m.left == null) { h = '실제 신호를 보고 건너세요'; d = `${where}는 신호 정보가 없습니다.`; }
+  else if (x.w < 1 && m.s === 'go') { h = `초록불, ${Math.ceil(m.left)}초 남음`; d = `${where}. 실제 신호등을 확인하고 건너세요.`; }
+  else { h = `${tm(x.at + x.w)} 뒤 초록불`; d = `${where}에서 기다리세요.`; }
+  $('nh').textContent = h; $('nd').textContent = d;
+  const q = NAV.msg && Date.now() - NAV.msg.t < 25000 ? NAV.msg : null, H = q ? `<b>${esc(q.h)}</b>${esc(q.s)}` : '';
+  $('nq').hidden = !q; $('nq').className = q?.ok ? 'ok' : ''; if ($('nq').dataset.h !== H) { $('nq').dataset.h = H; $('nq').innerHTML = H; }
+  $('nstop').hidden = W.on; if ($('nmiss')) $('nmiss').hidden = !W.on; if (W.on) { $('nmiss').textContent = W.me.skip ? '다음 초록불을 놓치는 중' : '다음 초록불 일부러 놓치기'; $('nmiss').disabled = !!W.me.skip || W.me.done; }
+  $('np').textContent = W.on ? '연습: GPS처럼 위치에 약 6m 오차를 섞고, 건넜는지 놓쳤는지 자동으로 판정합니다.' : NAV.man ? `${NAV.why} 지도를 누르면 그곳을 내 위치로 봅니다.` : `GPS 오차 약 ${Math.round(NAV.acc)}m. 위치가 틀리면 지도에서 서 있는 곳을 누르세요. 좌표는 서버로 보내지 않습니다.`;
+  if (NAV.on && NAV.c) { const w = NAV.raw || NAV.p || NAV.c[0], ll = toLL(w.x, w.y), P = NAV.p; NL.me ||= L.marker(ll, { interactive: false, keyboard: false, zIndexOffset: 900, icon: L.divIcon({ className: 'man', html: LOOKS + '나', iconSize: [30, 30] }) }).addTo(map); NL.me.setLatLng(ll); lookDraw();
+    NL.ac ||= L.circle(ll, { radius: 1, stroke: true, weight: 1, color: '#0b4fd6', opacity: .35, fillColor: '#0b4fd6', fillOpacity: .1, interactive: false }).addTo(map); NL.ac.setLatLng(ll).setRadius(NAV.man ? 1 : Math.max(3, Math.min(150, NAV.acc)));   // 이 원 안 어딘가에 있다
+    NL.ln ||= L.polyline([], { color: '#565d69', weight: 4, dashArray: '2 8', interactive: false }).addTo(map); NL.ln.setLatLngs(P && Math.hypot(P.x - w.x, P.y - w.y) > 5 ? [ll, toLL(P.x, P.y)] : []);
+    if (Date.now() - (NL.pan || 0) > 5000 && !map.getBounds().pad(-.2).contains(ll)) { NL.pan = Date.now(); map.panTo(ll); } }
+}
+function navManual(why) { if (!NAV.on) return; NAV.man = true; NAV.why = why; if (!NAV.c) navPlace(S.from.x, S.from.y); tick(); }
+function navTap(x, y) { if (!navPlace(x, y)) return; NAV.hold = Date.now() + 10000; touched = Date.now(); tick(); }
+/* ---------- 보고 있는 방향: 휴대폰 나침반. 나침반이 없으면 걷는 동안 GPS가 재는 진행 방향을 쓴다 ---------- */
+const DECL = -9;                                   // 나침반의 북쪽은 지도의 북쪽보다 9.0도 서쪽이다 (강남, 2027년, 세계 자기장 모델 WMM2025로 계산)
+const LOOKS = '<svg class="look" viewBox="-55 -55 110 110" width="110" height="110" aria-hidden="true" style="position:absolute;left:50%;top:50%;margin:-55px;z-index:-1;pointer-events:none;display:none"><path d="M-7-14L-23-46A52 52 0 0 1 23-46L7-14Z" fill="#0b4fd6" fill-opacity=".34"/><path d="M-7-15L0-35L7-15Z" fill="#0b4fd6" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>';
+const LOOK2 = { h: null, at: 0, on: false };       // h: 지도 북쪽에서 시계 방향으로 잰 각도. 359도에서 0도로 넘어갈 때 한 바퀴 돌지 않게 이어서 센다
+function lookDraw() { const e = NL.me?.getElement()?.querySelector('.look'); if (!e) return; e.style.display = LOOK2.h == null ? 'none' : ''; if (LOOK2.h != null) e.style.transform = `rotate(${LOOK2.h.toFixed(1)}deg)`; }
+function lookSet(h, k) { const o = LOOK2.h; LOOK2.h = o == null ? h : o + ((((h - o) % 360) + 540) % 360 - 180) * k; lookDraw(); }
+function lookOf(a, b, c, r) {                      // 센서 각도(alpha, beta, gamma)와 화면 회전 → 나침반 방향. 눕혀 들면 화면 위쪽, 세워 들면 화면 뒤쪽을 본다
+  const D = Math.PI / 180, [sa, ca, sb, cb, sg, cg, sr, cr] = [a, b, c, r].flatMap(v => [Math.sin(v * D), Math.cos(v * D)]);
+  const E = cr * -sa * cb + sr * (ca * cg - sa * sb * sg) - (ca * sg + sa * sb * cg), N = cr * ca * cb + sr * (sa * cg + ca * sb * sg) - (sa * sg - ca * sb * cg);
+  return Math.hypot(E, N) < .2 ? null : Math.atan2(E, N) / D;
+}
+function lookSense(e) {
+  const r = screen.orientation?.angle || 0, ios = e.webkitCompassHeading; let h = null;
+  if (Number.isFinite(ios) && ios >= 0) h = ios + r; else if ((e.absolute || e.type === 'deviceorientationabsolute') && e.alpha != null) h = lookOf(e.alpha, e.beta || 0, e.gamma || 0, r);
+  if (h == null) return; LOOK2.at = Date.now(); lookSet(h + DECL, .25);
+}
+const lookGps = c => { if (Date.now() - LOOK2.at > 3000 && c.speed > .7 && Number.isFinite(c.heading)) lookSet(c.heading, .6); };
+const LOOKEV = ['deviceorientationabsolute', 'deviceorientation'];
+function lookStart() {                             // 아이폰은 버튼을 누른 순간에만 센서 사용을 물을 수 있다
+  const off = () => LOOKEV.forEach(k => removeEventListener(k, lookSense)), add = () => { off(); if (LOOK2.on) LOOKEV.forEach(k => addEventListener(k, lookSense)); };
+  LOOK2.on = true; add(); try { window.DeviceOrientationEvent?.requestPermission?.().then(v => { if (v === 'granted') add(); }).catch(() => {}); } catch {}
+}
+function lookStop() { LOOK2.on = false; LOOK2.h = null; LOOK2.at = 0; for (const k of LOOKEV) removeEventListener(k, lookSense); }
+function navFix(p) {
+  if (NAV.on) lookGps(p.coords);
+  const { latitude: la, longitude: lo, accuracy: acc } = p.coords; if (!NAV.on || Date.now() < NAV.hold) return;
+  if (!inZone(la, lo)) { const km = Math.hypot(px(lo) - px((ZONE.w + ZONE.e) / 2), py(la) - py((ZONE.s + ZONE.n) / 2)) / 1000; if (!NAV.fix || Date.now() - NAV.fix > 15000) navManual(`지금 위치가 이 지도 밖입니다 (약 ${km < 10 ? km.toFixed(1) : Math.round(km)}km).`); return; }
+  if (acc > 150) { if (!NAV.fix) navManual(`위치 오차가 약 ${Math.round(acc)}m로 커서 쓰지 않습니다.`); return; }
+  if (acc <= 50) paceFeed(px(lo), py(la), acc, p.coords.speed, Date.now());
+  const first = !NAV.fix, now = nowMs(), v = p.coords.speed ?? null, hd = Number.isFinite(p.coords.heading) ? p.coords.heading : null; if (first) { NAV.c = NAV.cur = NAV.raw = NAV.free = null; best = null; }
+  rawFeed(px(lo), py(la), acc, v, hd, now); NAV.acc = acc; const w = NAV.raw, l = navNear(w.x, w.y, 250), lim = Math.max(10, Math.min(25, acc * .7)); if (!l.length) return;
+  const out = acc > 50 || l[0].d > (NAV.free ? lim * .6 : lim); if (out === !!NAV.free) NAV.fr = 0; else NAV.fr ||= now;   // 3초 넘게 이어질 때만 길 안과 밖을 바꾼다
+  if (first ? out : NAV.fr && now - NAV.fr >= 3000 ? out : !!NAV.free) navFree(l, now);
+  else { if (NAV.free) { NAV.free = NAV.c = NAV.cur = null; best = null; } if (!navFeed(px(lo), py(la), acc, now, v == null ? null : { v, h: hd })) navFree(l, now); }
+  NAV.man = false; NAV.fix = Date.now(); touched = Date.now();
+  if (first) { if (ride) { ride.ex = null; exitAt = 0; } S.from = { nm: '내 위치', x: w.x, y: w.y, own: true }; picks(); map.setView([la, lo], 17); tick(); }
+}
+function navStart() {
+  if (!g || V.on) return; stopWalk(); NAV.on = true; NAV.man = false; NAV.fix = NAV.hold = 0; navClear(); lookStart(); tick();
+  if (!navigator.geolocation || !isSecureContext) return navManual(isSecureContext ? '이 브라우저는 위치를 알려 주지 않습니다.' : '주소가 https가 아니라 위치를 쓸 수 없습니다.');
+  NAV.id = navigator.geolocation.watchPosition(navFix, e => { if (!NAV.fix) navManual(e.code === 1 ? '위치 사용이 꺼져 있습니다.' : '위치를 찾지 못했습니다.'); }, { enableHighAccuracy: true, maximumAge: 1000, timeout: 15000 });
+  navigator.wakeLock?.request('screen').then(l => { if (NAV.on) NAV.lock = l; else l.release(); }).catch(() => {});
+}
+function navStop() { if (!NAV.on) return; if (NAV.id != null) navigator.geolocation.clearWatch(NAV.id); NAV.id = null; NAV.lock?.release?.().catch(() => {}); NAV.lock = null; NAV.on = false; for (const k of ['me', 'ac', 'ln']) { NL[k]?.remove(); NL[k] = null; } lookStop(); navClear(); best = null; }
+$('go').onclick = navStart; $('nstop').onclick = () => { navStop(); tick(); };
+
+const NAV = { on: false, c: null, at: 0, cur: null, off: 0, w: null, msg: null, man: false, why: '', acc: 0, fix: 0, hold: 0, id: null, done: false, sec: 0, n: [0, 0] };
+
+$('nmiss').onclick = null;
+function navManual(why) { if (!NAV.on) return; const first = !NAV.man; NAV.man = true; NAV.why = why; if (!NAV.c) { const v = g.V[g.snap(S.from.x, S.from.y).v]; navPlace(v.x, v.y); } if (first) toast(`${why} 출발지에서 시작할게요. "모의 이동"으로 걸어 볼 수 있어요.`, 5200); tick(); }
+function lookDraw() { const el = NL.me?.getElement(), e = el?.querySelector('.look'); if (!e) return; e.style.display = LOOK2.h == null ? 'none' : ''; if (LOOK2.h != null) { e.style.transform = `rotate(${LOOK2.h.toFixed(1)}deg)`; el.style.setProperty('--h', LOOK2.h.toFixed(1) + 'deg'); } }
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (NAV.on) navigator.wakeLock?.request('screen').then(l => { NAV.lock = l; }).catch(() => {}); else if (!W.on) tick(); if (mode === 'off' && !V.on) connect(); });
+
+/* ---------- 모의 이동: 시계를 빠르게 돌리며 추천 길을 걸어 본다 ---------- */
+const mkW = (v, path) => ({ v, e: null, u: v, rem: 0, dur: 1, sec: 0, held: 0, blind: 0, done: false, path, sum: { side: 0, alley: 0, look: 0, wait: 0, len: 0, nl: 0 } });
+
+const place = w => { const p = g.V[w.e ? w.u : w.v], q = w.e ? g.V[w.e.v] : p, f = w.e ? 1 - w.rem / w.dur : 0; return toLL(p.x + (q.x - p.x) * f, p.y + (q.y - p.y) * f); };
+function step(w, dt) {
+  while (dt > 1e-6 && !w.done) {
+    if (!w.e) {
+      if (!w.path.length) { w.done = true; w.held = 0; return; }
+      const { u, e } = w.path[0];
+      if (e.x && !e.go && e.x.sig) { const m = sigOf(e.x), k = waitAt(m, 0, e.L / vOn(e, sp())).w; if (w.skip && m) { if (k <= 0) { w.skip = 2; w.held = 0; w.sum.wait += dt; w.sec += dt; return; } if (w.skip === 2) w.skip = 0; } const more = m ? k : k - w.blind; if (more > 0) { w.held = more; w.blind += dt; w.sum.wait += dt; w.sec += dt; return; } }
+      const r = legTime(e, 0, sp(), sigOf); w.held = w.blind = 0; w.path.shift(); w.u = u; w.e = e; w.dur = w.rem = r.walk + (r.look || 0);
+      w.sum[e.al ? 'alley' : 'side'] += r.walk; w.sum.len += e.L; if (r.look) { w.sum.look += r.look; w.sum.nl++; }
+    }
+    const q = Math.min(dt, w.rem); w.rem -= q; w.sec += q; dt -= q; if (w.rem <= 1e-9) { w.v = w.e.v; w.e = null; w.rem = 0; }
+  }
+}
+
+const SIM = { x: 0, y: 0, dt: 0 }, nrm = () => Math.sqrt(-2 * Math.log(Math.random() || 1e-9)) * Math.cos(6.28318 * Math.random());
+function navSim(v) { navStop(); navClear(); navPut(v); SIM.x = SIM.y = SIM.dt = 0; }
+function simFix(h) { SIM.dt += h; if (SIM.dt < 1) return; SIM.dt = 0; for (const k of ['x', 'y']) SIM[k] = SIM[k] * .9 + nrm() * 6 * Math.sqrt(1 - .81); const w = W.me, p = g.V[w.e ? w.u : w.v], q = w.e ? g.V[w.e.v] : p, f = w.e ? 1 - w.rem / w.dur : 0; navFeed(p.x + (q.x - p.x) * f + SIM.x, p.y + (q.y - p.y) * f + SIM.y, 10, nowMs(), w.e && !w.held ? { v: Math.max(0, sp() + nrm() * .3), h: bearing(q.x - p.x, q.y - p.y) + nrm() * 15 } : { v: Math.abs(nrm() * .2), h: null }); }
+
+function demoBtn() { $('demo').className = W.on ? 'on' : ''; $('demo').innerHTML = icon('play') + (W.on ? `모의 이동 ${V.rate}배속` : '모의 이동'); }
+function walk(rate) {
+  if (rate) V.rate = rate; if (W.on) return demoBtn(); const a = g.snap(S.from.x, S.from.y).v, b = g.snap(S.to.x, S.to.y).v, P = search(g, a, b, sp(), sigOf, false); if (!P || a === b) return toast('걸을 길이 없어요');
+  navStop(); V.t = Date.now() + skew; V.on = true; memo = new Map(); W.me = mkW(a, [...P]); best = W.me.path; navSim(a); W.on = true; man = L.marker(place(W.me), { interactive: false, keyboard: false, zIndexOffset: 2000, icon: L.divIcon({ className: 'man', html: '', iconSize: [42, 42] }) }).addTo(map); if (!map.getBounds().pad(-.15).contains(place(W.me))) map.setView(place(W.me), Math.max(16.5, map.getZoom()), { animate: false }); arr = null; demoBtn(); tick();
+}
+function stopWalk() { if (W.on) { W.on = V.on = false; man?.remove(); man = null; navClear(); demoBtn(); } best = null; swAt = pend = 0; arr = null; }
+$('demo').onclick = () => { if (SCREEN !== 'trip') return; const go = r => [r === 1 ? '실제 속도' : r + '배속', () => walk(r), r === 10 && !W.on || W.on && r === V.rate ? 'pri' : ''];
+  pop2(W.on ? '모의 이동 중' : '모의 이동', W.on ? '' : '실제로 걷지 않고, 지금 시각의 신호로 추천 길을 걸어 봐요.', [go(1), go(10), go(30), ...(W.on ? [['다음 초록불 일부러 놓치기', () => { W.me.skip = 1; toast('다음 초록불을 놓쳐 볼게요'); }], ['그만하기', () => { stopWalk(); tick(); }, 'bad']] : [['취소']])]); };
+let last = 0, drawn = 0, pan = 0; map.on('dragstart', () => { pan = performance.now() + 12000; NL.pan = Date.now() + 7000; });   // 직접 지도를 옮기면 12초 동안 따라가지 않는다
+function frame(now) {
+  requestAnimationFrame(frame); let dt = Math.min(.25, (now - last) / 1000) * V.rate; last = now; if (!W.on || box.open) return;
+  if (!W.me.done) { while (dt > 0) { const h = Math.min(.5, dt); dt -= h; V.t += h * 1000; memo = new Map(); step(W.me, h); simFix(h); } const ll = place(W.me); man.setLatLng(ll); const e = W.me.e; if (e) { const p = g.V[W.me.u], q = g.V[e.v]; if (Math.hypot(q.x - p.x, q.y - p.y) > 1) man.getElement().style.setProperty('--h', bearing(q.x - p.x, q.y - p.y) + 'deg'); }
+    const p = map.latLngToContainerPoint(ll), z = map.getSize(); if (now - pan > 700 && (p.x < 90 || p.x > z.x - 90 || p.y < 170 || p.y > z.y - 120)) { pan = now; map.panTo(ll, { animate: true, duration: .6 }); } }
+  if (now - drawn > 180) { drawn = now; tick(); if (W.me.done) { const s = W.me.sec, w = W.me.sum.wait, late = V.t + (ride?.acc ? (ride.acc.t + ride.far) * 1000 : 0) > S.goal; stopWalk(); tick(); pop2('도착했어요', `${tm(s)} 걸렸고, 신호를 ${tm(w)} 기다렸어요. 목표 시간보다 ${late ? '늦었어요' : '늦지 않았어요'}.`, [['다시 걸어 보기', () => { setTimeout(() => walk(), 0); }, 'pri'], ['끝내기', () => show('home')]]); } }
+}
+requestAnimationFrame(frame);
+
+/* ---------- 시작: 서버가 없어도 시간표로 바로 켜지고, 서버가 있으면 실시간 신호를 쓴다 ---------- */
+function unpack({ n, t, k, w }) {
+  const N = []; let la = Math.round(LA0 * 1e7), lo = Math.round(LO0 * 1e7); for (let i = 0; i < n.length; i += 2) N.push({ type: 'node', id: i / 2 + 1, lat: (la += n[i]) / 1e7, lon: (lo += n[i + 1]) / 1e7 });
+  for (const [i, j] of t) N[i].tags = k[j];
+  return { elements: [...N, ...w.map(([j, ...d], i) => { let p = 0; return { type: 'way', id: 'w' + i, tags: k[j], nodes: d.map(q => (p += q) + 1) }; })] };
+}
+async function connect() {
+  let m = 'off'; try { const s = await (await fetch(API + 'status', { cache: 'no-store' })).json(); if (s.app === 'gangnam-walk') m = s.key ? 'on' : 'key'; } catch {}
+  mode = m; if (m !== 'off') { TR.err = ''; loadTrains(); } tick(); poll();
+}
+for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { touched = Date.now(); }, true);
+mode = 'off'; { const o = store('gn-pace'); setPace(PACES.some(p => p[0] === o) ? o : 'auto'); }
+/* 지도 자료의 가장자리에서 잘린 큰길 끝은 양쪽 보도가 한 점으로 합쳐져 있어, 그 점으로 횡단보도 없이 길을 건널 수 있었다.
+   끝점을 길 왼쪽과 오른쪽으로 나누고, 횡단보도가 있는 끝점에만 신호를 기다려 건너는 길을 넣는다 */
+function sealEnds(g) {
+  const { V, A, P, C } = g, LR = (q, B) => Math.sin(q.th - B.th) > 0 ? 1 : -1;      // 1: 끝점에서 길 안쪽을 볼 때 왼쪽
+  for (const [id, p] of P) {
+    if (p.B?.length !== 1) continue; const B = p.B[0], v = p.c[0], one = B.w.tags.oneway === 'yes' && B.w.tags.highway !== 'tertiary', keep = one && B.f > 0 ? -1 : 1, h = B.w.wd / 2 + 2, nv = V.length;
+    const at = z => ({ x: p.x + Math.cos(B.th + z * Math.PI / 2) * h, y: p.y + Math.sin(B.th + z * Math.PI / 2) * h }); Object.assign(V[v], at(keep), { med: false }); V.push({ ...at(-keep), ...(one && { med: true }) }); A.push([]);
+    const move = (t, f) => { A[v] = A[v].filter(e => { if (e.v !== t || !f(e)) return true; A[nv].push(e); return false; }); for (const e of A[t]) if (e.v === v && f(e)) e.v = nv; };
+    for (const q of p.arms) { const t = P.get(q.to), b = t.arms.find(z => z.w === q.w && z.to === id);
+      if (q === B) { if (!one) move(t.c[keep > 0 ? b.i : (b.i - 1 + t.c.length) % t.c.length], e => e.side); continue; }
+      if (LR(q, B) !== keep) { move(b.sv ?? t.c[b.s], e => !e.side); q.sv = nv; } else q.sv = v; }
+    if (!p.arms.some(q => q.w.cross) && p.tags?.highway !== 'crossing') continue;
+    let j = null, d = 65; for (const o of JS) { const k = Math.hypot(o.x - p.x, o.y - p.y); if (k < d) { d = k; j = o; } }
+    const c = { i: C.length, x: p.x, y: p.y, j, sig: true, near: d < 14, b: j ? bearing(p.x - j.x, p.y - j.y) : 0, axis: 90 - B.th * 180 / Math.PI }; C.push(c);
+    A[v].push({ v: nv, L: B.w.wd, x: c, go: false, look: 0 }); A[nv].push({ v, L: B.w.wd, x: c, go: one, look: 0 });
+  }
+  for (const [id, p] of P) {                       // 상행과 하행 차로가 한 점에서 만난 채로 잘린 끝: 바깥쪽 점을 두 보도로 나눈다
+    if (p.B?.length !== 2) continue; const gap = i => { const t = p.B[1 - i].th - p.B[i].th; return t > 0 ? t : t + 2 * Math.PI; }, i = gap(0) > gap(1) ? 0 : 1, G = gap(i); if (G < 4.3) continue;
+    const a = p.B[i], b = p.B[1 - i], v = p.c[i], nv = V.length, at = (q, z) => ({ x: p.x + Math.cos(q.th + z * Math.PI / 2) * (q.w.wd / 2 + 2), y: p.y + Math.sin(q.th + z * Math.PI / 2) * (q.w.wd / 2 + 2) }); Object.assign(V[v], at(a, 1)); V.push({ ...at(b, -1) }); A.push([]);
+    const move = (t, f) => { A[v] = A[v].filter(e => { if (e.v !== t || !f(e)) return true; A[nv].push(e); return false; }); for (const e of A[t]) if (e.v === v && f(e)) e.v = nv; };
+    const t = P.get(b.to), z = t.arms.find(q => q.w === b.w && q.to === id); move(t.c[z.i], e => e.side);
+    for (const q of p.arms) if (!q.w.big && q.s === i) { let d = q.th - a.th; if (d < 0) d += 2 * Math.PI; if (d > G / 2) { const t = P.get(q.to), z = t.arms.find(y => y.w === q.w && y.to === id); move(z.sv ?? t.c[z.s], e => !e.side); } }
+  }
+  const comp = new Array(V.length).fill(-1), size = []; for (let s = 0; s < V.length; s++) if (comp[s] < 0) { let k = 0; const st = [s]; comp[s] = size.length; while (st.length) { const u = st.pop(); k++; for (const e of A[u]) if (comp[e.v] < 0) { comp[e.v] = size.length; st.push(e.v); } } size.push(k); }
+  const main = size.indexOf(Math.max(...size)); g.comp = comp; g.main = main;
+  /* 출발지와 도착지는 꺾이는 점이 아니라 길 위의 가장 가까운 지점에 맞춘다. 그 지점을 실제로 쓸 때(v) 길을 둘로 나눈다 */
+  const old = new Map(); g.snap = (x, y) => {
+    const key = x.toFixed(1) + ',' + y.toFixed(1); if (old.has(key)) return old.get(key); let u = -1, e = null, f = 0, d = 1e9;
+    for (let i = 0; i < V.length; i++) { if (comp[i] !== main || V[i].med) continue; for (const z of A[i]) { if (i > z.v || z.x || z.ug || V[z.v].med) continue; const a = V[i], b = V[z.v], X = b.x - a.x, Y = b.y - a.y, k = Math.max(0, Math.min(1, ((x - a.x) * X + (y - a.y) * Y) / (X * X + Y * Y || 1))), q = Math.hypot(a.x + X * k - x, a.y + Y * k - y); if (q < d) { d = q; u = i; e = z; f = k; } } }
+    let v = -1; const o = { d, get v() { if (v >= 0 || u < 0) return v; if (!A[u].includes(e)) { old.delete(key); return v = g.snap(x, y).v; }
+      const a = V[u], b = V[e.v], L = Math.hypot(b.x - a.x, b.y - a.y); if (f * L < 2) return v = u; if ((1 - f) * L < 2) return v = e.v;
+      const t = e.v, back = A[t].find(z => z.v === u && !z.x && z.L === e.L && z.nm === e.nm); v = V.length; V.push({ x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f }); comp.push(main); A.push([{ ...e, L: e.L * (1 - f) }]); A[u][A[u].indexOf(e)] = { ...e, v, L: e.L * f, look: 0 };
+      if (back) { A[v].push({ ...back, L: back.L * f }); A[t][A[t].indexOf(back)] = { ...back, v, L: back.L * (1 - f), look: 0 }; } return v; } };
+    old.set(key, o); return o; };
+  return g;
+}
+g = sealEnds(buildGraph(unpack(OSM))); far(); show('home'); homeView(); connect();
+setInterval(() => { if (!W.on && (!document.hidden || NAV.on)) { tick(); poll(); } }, 1000);
+new ResizeObserver(() => map.invalidateSize({ pan: false })).observe($('mid'));
+</script>
+</body>
+</html>
