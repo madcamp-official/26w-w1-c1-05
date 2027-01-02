@@ -305,7 +305,7 @@ def zone_ids():
 
 # 적어 둔 파일만 보낸다
 HTML, JS = 'text/html; charset=utf-8', 'text/javascript; charset=utf-8'
-FILES = {'/': ('index.html', HTML), '/index.html': ('index.html', HTML), '/data.js': ('data.js', JS), '/leaflet.js': ('leaflet.js', JS)}
+FILES = {'/': ('index.html', HTML), '/index.html': ('index.html', HTML), '/data.js': ('data.js', JS), '/leaflet.js': ('leaflet.js', JS), '/stores.json': ('stores.json', 'application/json; charset=utf-8')}
 ZONE_IDS = zone_ids()
 
 
